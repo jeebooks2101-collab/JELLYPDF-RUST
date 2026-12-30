@@ -8,6 +8,7 @@ import { ViewMenu } from "view_menu.slint";
 import { SettingsModal } from "settings_modal.slint";
 import { ShortcutsModal } from "shortcuts_modal.slint";
 import { PropertiesModal } from "properties_modal.slint";
+import { EngineLoadingOverlay } from "engine_loading_overlay.slint";
 
 export { Theme, ThemeId, TabItem, ThumbItem, OutlineRow, BookmarkRow, SearchRow, PageRow }
 
@@ -55,6 +56,10 @@ export component AppWindow inherits Window {
     in-out property <string> prop_file_size: "";
 
     in-out property <int> engine_index: 0;
+    in-out property <bool> engine_loading: false;
+    in-out property <string> engine_loading_name: "PDFium";
+    in-out property <string> engine_loading_status: "Loading PDF engine...";
+    in-out property <float> engine_loading_progress: 0.0;
     in-out property <int> memory_profile_index: 1;
     in-out property <bool> sidebar_open: true;
     in-out property <bool> search_open: false;
@@ -469,7 +474,10 @@ export component AppWindow inherits Window {
             }
             set_dark_mode(d) => { root.set_dark_mode(d); }
             select_color_theme(idx) => { root.select_color_theme(idx); }
-            select_engine(idx) => { root.select_engine(idx); }
+            select_engine(idx) => {
+                root.settings_open = false;
+                root.select_engine(idx);
+            }
             select_memory_profile(idx) => { root.select_memory_profile(idx); }
             toggle_continuous => { root.toggle_continuous_scroll(); }
             set_pages_per_view(n) => { root.set_pages_per_view(n); }
@@ -505,6 +513,15 @@ export component AppWindow inherits Window {
                 root.properties_open = false;
                 main_scope.focus();
             }
+        }
+
+        // Engine Switch Loading Overlay (Jelly PDF logo + progress bar)
+        if root.engine_loading : EngineLoadingOverlay {
+            width: parent.width;
+            height: parent.height;
+            engine_name: root.engine_loading_name;
+            status_text: root.engine_loading_status;
+            progress: root.engine_loading_progress;
         }
 
         // Full-window Blue Light warmth tint overlay (pass-through — no TouchArea)

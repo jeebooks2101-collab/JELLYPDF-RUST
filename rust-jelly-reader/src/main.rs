@@ -5,10 +5,13 @@ mod engine;
 mod models;
 
 use cache::{PageCache, PageCacheKey, ThumbCacheKey};
-use engine::{init_pdfium, RealPdfDocument, RenderedPage};
+use engine::{
+    apply_highlights_and_transform, init_pdfium, is_engine_compiled, open_document, PdfBackend,
+    RenderedPage,
+};
 use models::{
-    AppPreferences, BlueLightPreset, ColorTheme, DocumentTab, EngineKind, MemoryProfile, SearchHit,
-    ThemeMode,
+    AppPreferences, BlueLightPreset, ColorTheme, DocumentTab, EngineKind, HighlightRect,
+    MemoryProfile, SearchHit, ThemeMode,
 };
 use pdfium_render::prelude::Pdfium;
 use slint::{Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, Timer, TimerMode, VecModel};
@@ -26,7 +29,8 @@ struct AppState {
     prefs: AppPreferences,
     cache: PageCache,
     tabs: Vec<DocumentTab>,
-    docs: HashMap<u64, RealPdfDocument>,
+    docs: HashMap<u64, Box<dyn PdfBackend>>,
+    highlight_cache: HashMap<(u64, usize), Vec<Vec<HighlightRect>>>,
     active_tab_index: usize,
     next_tab_id: u64,
     search_query: String,
@@ -50,6 +54,7 @@ impl AppState {
             cache,
             tabs: Vec::new(), // No pre-installed default PDFs — starts on clean Home Screen
             docs: HashMap::new(),
+            highlight_cache: HashMap::new(),
             active_tab_index: 0,
             next_tab_id: 1,
             search_query: String::new(),
@@ -60,10 +65,6 @@ impl AppState {
     }
 
     fn open_path(&mut self, path: PathBuf) -> Result<(), String> {
-        let pdfium = self
-            .pdfium
-            .ok_or_else(|| self.init_error.clone().unwrap_or_else(|| "PDF engine unavailable".into()))?;
-
         // If already open, switch straight to that tab
         if let Some(pos) = self.tabs.iter().position(|t| t.path == path) {
             self.active_tab_index = pos;
@@ -71,7 +72,7 @@ impl AppState {
         }
 
         let engine_kind = self.prefs.engine;
-        let doc = RealPdfDocument::open(pdfium, &path, engine_kind).map_err(|e| e.to_string())?;
+        let doc = open_document(self.pdfium, &path, engine_kind).map_err(|e| e.to_string())?;
         let filename = path
             .file_name()
             .and_then(|n| n.to_str())
@@ -86,12 +87,12 @@ impl AppState {
             filename,
             path,
             current_page: 1,
-            page_count: doc.page_count,
+            page_count: doc.page_count(),
             zoom: 1.0,
             rotation_deg: 0,
             bookmarks: Vec::new(),
-            outline: doc.outline.clone(),
-            properties: doc.properties.clone(),
+            outline: doc.outline().to_vec(),
+            properties: doc.properties().clone(),
         };
 
         self.docs.insert(id, doc);
@@ -100,13 +101,34 @@ impl AppState {
         Ok(())
     }
 
-    fn switch_engine(&mut self, kind: EngineKind) {
-        if self.prefs.engine != kind {
-            self.cache.clear_engine_pages(self.prefs.engine);
-            self.prefs.engine = kind;
-            for tab in &mut self.tabs {
-                tab.properties.creator = format!("Jelly Reader ({} engine)", kind.label());
+    fn switch_engine(&mut self, kind: EngineKind) -> Result<(), String> {
+        let prev_engine = self.prefs.engine;
+        self.cache.clear_engine_pages(prev_engine);
+        self.highlight_cache.clear();
+        self.prefs.engine = kind;
+
+        let mut first_error: Option<String> = None;
+        for tab in &mut self.tabs {
+            match open_document(self.pdfium, &tab.path, kind) {
+                Ok(doc) => {
+                    tab.page_count = doc.page_count();
+                    tab.current_page = tab.current_page.clamp(1, tab.page_count.max(1));
+                    tab.outline = doc.outline().to_vec();
+                    tab.properties = doc.properties().clone();
+                    self.docs.insert(tab.id, doc);
+                }
+                Err(err) => {
+                    if first_error.is_none() {
+                        first_error = Some(err.to_string());
+                    }
+                }
             }
+        }
+
+        if let Some(err) = first_error {
+            Err(err)
+        } else {
+            Ok(())
         }
     }
 
@@ -115,16 +137,40 @@ impl AppState {
         self.cache.set_profile(profile);
     }
 
+    fn get_page_highlight_rects(
+        &mut self,
+        tab_id: u64,
+        page_index_0: usize,
+    ) -> Vec<Vec<HighlightRect>> {
+        if self.search_query.trim().is_empty() {
+            return Vec::new();
+        }
+        let cache_key = (tab_id, page_index_0);
+        if let Some(cached) = self.highlight_cache.get(&cache_key) {
+            return cached.clone();
+        }
+        let rects = match self.docs.get(&tab_id) {
+            Some(doc) => {
+                doc.page_match_rects(page_index_0, &self.search_query, self.search_match_case)
+            }
+            None => Vec::new(),
+        };
+        self.highlight_cache.insert(cache_key, rects.clone());
+        rects
+    }
+
     fn render_cached_page(
         &mut self,
         tab_id: u64,
         page_1based: usize,
         pages_per_view: usize,
     ) -> Option<Image> {
-        let tab = self.tabs.iter().find(|t| t.id == tab_id)?;
-        let doc = self.docs.get(&tab_id)?;
+        let (page_count, zoom, rotation_deg) = {
+            let tab = self.tabs.iter().find(|t| t.id == tab_id)?;
+            (tab.page_count, tab.zoom, tab.rotation_deg)
+        };
         let page_index_0 = page_1based.saturating_sub(1);
-        if page_index_0 >= tab.page_count {
+        if page_index_0 >= page_count {
             return None;
         }
 
@@ -134,7 +180,7 @@ impl AppState {
             4 => 300.0,
             _ => 760.0,
         };
-        let base_width = ppv_base * tab.zoom.clamp(0.4, 3.0) * self.prefs.memory_profile.dpr_scale();
+        let base_width = ppv_base * zoom.clamp(0.4, 3.0) * self.prefs.memory_profile.dpr_scale();
         let target_w = (base_width.round() as i32).clamp(220, 2600);
         let bucket = (target_w / 32) as u16;
 
@@ -142,50 +188,78 @@ impl AppState {
             tab_id,
             page_index: page_index_0,
             target_width_bucket: bucket,
-            rotation_deg: tab.rotation_deg,
-            invert_colors: self.prefs.invert_pdf_colors,
             engine: self.prefs.engine,
         };
 
-        if let Some(cached) = self.cache.get_page(&key) {
-            return Some(to_slint_image(&cached));
-        }
+        let raw = if let Some(cached) = self.cache.get_page(&key) {
+            cached
+        } else {
+            let rendered = self
+                .docs
+                .get(&tab_id)?
+                .render_raw_page(page_index_0, target_w)
+                .ok()?;
+            self.cache.insert_page(key, rendered)
+        };
 
-        let rendered = doc
-            .render_page(
-                page_index_0,
-                target_w,
-                tab.rotation_deg,
-                self.prefs.invert_pdf_colors,
-            )
-            .ok()?;
-        let arc = self.cache.insert_page(key, rendered);
-        Some(to_slint_image(&arc))
+        let rects = self.get_page_highlight_rects(tab_id, page_index_0);
+        let active_occ = if self.search_hits.is_empty() {
+            None
+        } else {
+            let idx = self.search_active_index.min(self.search_hits.len() - 1);
+            let h = &self.search_hits[idx];
+            if h.page == page_1based {
+                Some(h.occurrence_on_page)
+            } else {
+                None
+            }
+        };
+
+        let final_page = apply_highlights_and_transform(
+            &raw,
+            &rects,
+            active_occ,
+            rotation_deg,
+            self.prefs.invert_pdf_colors,
+        );
+        Some(to_slint_image(&final_page))
     }
 
     fn render_cached_thumb(&mut self, tab_id: u64, page_1based: usize) -> Option<Image> {
-        let tab = self.tabs.iter().find(|t| t.id == tab_id)?;
-        let doc = self.docs.get(&tab_id)?;
+        let (page_count, rotation_deg) = {
+            let tab = self.tabs.iter().find(|t| t.id == tab_id)?;
+            (tab.page_count, tab.rotation_deg)
+        };
         let page_index_0 = page_1based.saturating_sub(1);
-        if page_index_0 >= tab.page_count {
+        if page_index_0 >= page_count {
             return None;
         }
 
         let key = ThumbCacheKey {
             tab_id,
             page_index: page_index_0,
-            rotation_deg: tab.rotation_deg,
+            rotation_deg,
             invert_colors: self.prefs.invert_pdf_colors,
+            engine: self.prefs.engine,
         };
 
         if let Some(cached) = self.cache.get_thumb(&key) {
             return Some(to_slint_image(&cached));
         }
 
-        let rendered = doc
-            .render_page(page_index_0, 170, tab.rotation_deg, self.prefs.invert_pdf_colors)
+        let raw = self
+            .docs
+            .get(&tab_id)?
+            .render_raw_page(page_index_0, 170)
             .ok()?;
-        let arc = self.cache.insert_thumb(key, rendered);
+        let transformed = apply_highlights_and_transform(
+            &raw,
+            &[],
+            None,
+            rotation_deg,
+            self.prefs.invert_pdf_colors,
+        );
+        let arc = self.cache.insert_thumb(key, transformed);
         Some(to_slint_image(&arc))
     }
 }
@@ -459,6 +533,7 @@ fn sync_all(window: &AppWindow, state: &mut AppState) {
 }
 
 fn refresh_search_hits(state: &mut AppState) {
+    state.highlight_cache.clear();
     if state.tabs.is_empty() || state.search_query.trim().is_empty() {
         state.search_hits.clear();
         state.search_active_index = 0;
@@ -521,8 +596,10 @@ fn jump_to_search_index(window: &AppWindow, state: &mut AppState, target_idx: us
 fn main() -> Result<(), slint::PlatformError> {
     let window = AppWindow::new()?;
     let state = Rc::new(RefCell::new(AppState::new()));
-    // Debounce timer keeps Ctrl++ / Ctrl+- / Ctrl+Scroll instant (GPU scale immediately, crisp PDFium render 160ms later)
+    // Debounce timer keeps Ctrl++ / Ctrl+- / Ctrl+Scroll instant (GPU scale immediately, crisp re-render 160ms later)
     let zoom_timer = Rc::new(Timer::default());
+    // Loading overlay animation timer when switching between ZPDF / MuPDF / PDFium
+    let engine_timer = Rc::new(Timer::default());
 
     // Immediately open any PDF file passed from Windows 11 Explorer ("Open with" / Default PDF Reader)
     {
@@ -632,16 +709,87 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
-    // Rendering engine selection (ZPDF default / MuPDF / PDFium)
+    // Rendering engine selection (ZPDF / MuPDF / PDFium) with Jelly logo loading bar overlay
     {
         let ui = window.as_weak();
         let st = Rc::clone(&state);
+        let et = Rc::clone(&engine_timer);
         window.on_select_engine(move |engine_idx| {
-            if let Some(w) = ui.upgrade() {
-                let mut s = st.borrow_mut();
-                s.switch_engine(EngineKind::from_index(engine_idx));
-                sync_all(&w, &mut s);
-            }
+            let Some(w) = ui.upgrade() else {
+                return;
+            };
+            let kind = EngineKind::from_index(engine_idx);
+            let native_ready = is_engine_compiled(kind);
+            let init_status = if native_ready {
+                format!("Initializing native {} backend...", kind.label())
+            } else {
+                format!(
+                    "Loading {} profile (using PDFium fallback — feature not compiled)",
+                    kind.label()
+                )
+            };
+
+            w.set_engine_loading(true);
+            w.set_engine_loading_name(kind.label().into());
+            w.set_engine_loading_progress(0.12);
+            w.set_engine_loading_status(init_status.into());
+
+            let step = Rc::new(RefCell::new(0u32));
+            let ui_cb = ui.clone();
+            let st_cb = Rc::clone(&st);
+            let et_weak = Rc::downgrade(&et);
+
+            et.start(TimerMode::Repeated, Duration::from_millis(45), move || {
+                let Some(w_tick) = ui_cb.upgrade() else {
+                    if let Some(t) = et_weak.upgrade() {
+                        t.stop();
+                    }
+                    return;
+                };
+
+                let next_step = {
+                    let mut c = step.borrow_mut();
+                    *c += 1;
+                    *c
+                };
+
+                match next_step {
+                    1 => {
+                        w_tick.set_engine_loading_progress(0.32);
+                        w_tick.set_engine_loading_status("Clearing previous page cache...".into());
+                    }
+                    2 => {
+                        w_tick.set_engine_loading_progress(0.55);
+                        w_tick.set_engine_loading_status(
+                            format!("Opening document with {}...", kind.label()).into(),
+                        );
+                    }
+                    3 => {
+                        let mut s = st_cb.borrow_mut();
+                        if let Err(err) = s.switch_engine(kind) {
+                            w_tick.set_status_error(err.into());
+                        } else {
+                            w_tick.set_status_error("".into());
+                        }
+                        refresh_search_hits(&mut s);
+                        sync_all(&w_tick, &mut s);
+                        push_search_ui(&w_tick, &s);
+                        w_tick.set_engine_loading_progress(0.84);
+                        w_tick.set_engine_loading_status("Re-rendering active pages...".into());
+                    }
+                    4 => {
+                        w_tick.set_engine_loading_progress(1.0);
+                        w_tick.set_engine_loading_status("Ready!".into());
+                    }
+                    _ => {
+                        if let Some(t) = et_weak.upgrade() {
+                            t.stop();
+                        }
+                        w_tick.set_engine_loading(false);
+                        w_tick.invoke_focus_reader();
+                    }
+                }
+            });
         });
     }
 
@@ -874,7 +1022,7 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
-    // Real text search (all occurrences across PDF + consecutive 1-by-1 match stepping)
+    // Real text search (all occurrences across PDF + instant on-page yellow/orange highlights)
     {
         let ui = window.as_weak();
         let st = Rc::clone(&state);
@@ -883,6 +1031,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 let mut s = st.borrow_mut();
                 s.search_query = query.to_string();
                 sync_search(&w, &mut s);
+                build_and_push_page_rows(&w, &mut s);
             }
         });
     }
@@ -895,6 +1044,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 s.search_match_case = !s.search_match_case;
                 w.set_search_match_case(s.search_match_case);
                 sync_search(&w, &mut s);
+                build_and_push_page_rows(&w, &mut s);
             }
         });
     }
@@ -961,8 +1111,9 @@ fn main() -> Result<(), slint::PlatformError> {
                     if s.prefs.unload_inactive_tabs {
                         s.cache.evict_inactive_tabs(keep_id);
                     }
+                    refresh_search_hits(&mut s);
                     sync_all(&w, &mut s);
-                    sync_search(&w, &mut s);
+                    push_search_ui(&w, &s);
                     drop(s);
                     w.invoke_reset_canvas_scroll_top();
                     w.invoke_focus_reader();
@@ -979,6 +1130,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 if let Some(pos) = s.tabs.iter().position(|t| t.id == tab_id as u64) {
                     let removed = s.tabs.remove(pos);
                     s.docs.remove(&removed.id);
+                    s.highlight_cache.clear();
                     if s.tabs.is_empty() {
                         s.active_tab_index = 0;
                         s.cache.evict_inactive_tabs(0);
@@ -989,8 +1141,9 @@ fn main() -> Result<(), slint::PlatformError> {
                         let keep_id = s.tabs[s.active_tab_index].id;
                         s.cache.evict_inactive_tabs(keep_id);
                     }
+                    refresh_search_hits(&mut s);
                     sync_all(&w, &mut s);
-                    sync_search(&w, &mut s);
+                    push_search_ui(&w, &s);
                 }
             }
         });

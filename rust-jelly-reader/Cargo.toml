@@ -1,16 +1,20 @@
 [package]
 name = "jelly-reader"
-version = "1.3.0"
+version = "1.4.0"
 edition = "2021"
 authors = ["Jelly Reader"]
 description = "Jelly Reader — multi-engine PDF reader built purely in Rust and Slint"
 license = "MIT"
 
 [features]
-default = ["engine-zpdf"]
-engine-zpdf = []
-engine-mupdf = []
+# PDFium is compiled by default for guaranteed fast, rock-solid Windows 11 builds.
+# Enable optional native backends via Cargo features (or GitHub Actions workflow inputs):
+#   --features engine-zpdf   (pure Rust, Xero-Team/zpdf, zero C/C++ deps)
+#   --features engine-mupdf  (MuPDF C bindings, messense/mupdf-rs — note AGPL license!)
+default = ["engine-pdfium"]
 engine-pdfium = []
+engine-zpdf = ["dep:zpdf"]
+engine-mupdf = ["dep:mupdf"]
 
 [dependencies]
 slint = "1.9"
@@ -19,6 +23,12 @@ pdfium-render = "0.8"
 rfd = "0.15"
 serde = { version = "1.0", features = ["derive"] }
 thiserror = "2.0"
+
+# Optional pure-Rust ZPDF engine (https://github.com/Xero-Team/zpdf)
+zpdf = { version = "0.25", optional = true }
+
+# Optional MuPDF engine (https://github.com/messense/mupdf-rs — AGPL-3.0)
+mupdf = { version = "0.8", optional = true }
 
 [build-dependencies]
 slint-build = "1.9"

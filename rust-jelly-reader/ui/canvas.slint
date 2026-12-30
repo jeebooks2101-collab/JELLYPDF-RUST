@@ -59,19 +59,21 @@ component PageCard inherits Rectangle {
     if show_badge : Rectangle {
         x: parent.width - self.width - 8px;
         y: parent.height - self.height - 8px;
+        width: Math.max(24px, badge_hl.preferred-width);
         height: 20px;
         border-radius: 10px;
         background: #00000080;
 
-        HorizontalLayout {
-            padding-left: 7px;
-            padding-right: 7px;
+        badge_hl := HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
             Text {
                 text: "" + page_num;
                 color: #ffffff;
                 font-size: 10.5px;
                 font-weight: 600;
                 vertical-alignment: center;
+                horizontal-alignment: center;
             }
         }
     }
@@ -193,13 +195,14 @@ export component PdfCanvas inherits Rectangle {
             if continuous_scroll && window_start_page > 1 : HorizontalLayout {
                 alignment: center;
                 Rectangle {
+                    width: prev_hl.preferred-width;
                     height: 30px;
                     border-radius: 15px;
                     background: prev_ta.has-hover ? Theme.p.surface-hover : Theme.p.surface;
                     border-width: 1px;
                     border-color: Theme.p.border-col;
 
-                    HorizontalLayout {
+                    prev_hl := HorizontalLayout {
                         padding-left: 14px;
                         padding-right: 14px;
                         Text {
@@ -278,13 +281,14 @@ export component PdfCanvas inherits Rectangle {
             if continuous_scroll && window_end_page < page_count : HorizontalLayout {
                 alignment: center;
                 Rectangle {
+                    width: next_hl.preferred-width;
                     height: 30px;
                     border-radius: 15px;
                     background: next_ta.has-hover ? Theme.p.surface-hover : Theme.p.surface;
                     border-width: 1px;
                     border-color: Theme.p.border-col;
 
-                    HorizontalLayout {
+                    next_hl := HorizontalLayout {
                         padding-left: 14px;
                         padding-right: 14px;
                         Text {

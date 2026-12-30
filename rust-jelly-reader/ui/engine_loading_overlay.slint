@@ -1,0 +1,73 @@
+import { Theme } from "theme.slint";
+
+export component EngineLoadingOverlay inherits Rectangle {
+    in property <string> engine_name: "PDFium";
+    in property <string> status_text: "Loading PDF engine...";
+    in property <float> progress: 0.0; // 0.0 ..= 1.0
+
+    background: Theme.p.app-bg;
+
+    // Absorb all clicks while switching PDF engines
+    TouchArea {}
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        alignment: center;
+        spacing: 20px;
+
+        // Happy Purple Jelly PDF Logo
+        HorizontalLayout {
+            alignment: center;
+            Image {
+                source: @image-url("../assets/jelly_reader_home.png");
+                width: 148px;
+                height: 148px;
+                image-fit: contain;
+            }
+        }
+
+        // Progress Bar Card below Jelly Logo
+        VerticalLayout {
+            spacing: 10px;
+            alignment: center;
+
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 280px;
+                    height: 8px;
+                    border-radius: 4px;
+                    background: Theme.p.surface-muted;
+                    border-width: 1px;
+                    border-color: Theme.p.border-col;
+                    clip: true;
+
+                    Rectangle {
+                        x: 0px;
+                        y: 0px;
+                        height: parent.height;
+                        width: parent.width * Math.max(0.04, Math.min(1.0, progress));
+                        border-radius: 4px;
+                        background: Theme.p.accent;
+                    }
+                }
+            }
+
+            Text {
+                text: "Loading " + engine_name + " Engine (" + Math.round(progress * 100) + "%)";
+                color: Theme.p.text-primary;
+                font-size: 13.5px;
+                font-weight: 700;
+                horizontal-alignment: center;
+            }
+
+            Text {
+                text: status_text;
+                color: Theme.p.text-secondary;
+                font-size: 12px;
+                horizontal-alignment: center;
+            }
+        }
+    }
+}

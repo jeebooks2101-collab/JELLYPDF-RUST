@@ -7,6 +7,17 @@ on:
   pull_request:
     branches: ["main", "master"]
   workflow_dispatch:
+    inputs:
+      enable_zpdf:
+        description: "Compile optional pure-Rust ZPDF engine (--features engine-zpdf)"
+        required: false
+        type: boolean
+        default: false
+      enable_mupdf:
+        description: "Compile optional MuPDF C engine (--features engine-mupdf, AGPL-3.0)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,6 +39,11 @@ jobs:
         with:
           targets: x86_64-pc-windows-msvc
 
+      - name: Configure MSVC developer command prompt (for optional MuPDF C build)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
       - name: Cache Cargo registry & target
         uses: Swatinem/rust-cache@v2
         with:
@@ -42,8 +58,20 @@ jobs:
           New-Item -ItemType Directory -Force -Path target\release | Out-Null
           Copy-Item pdfium-tmp\bin\pdfium.dll target\release\pdfium.dll -Force
 
-      - name: Build release executable (ZPDF default)
-        run: cargo build --release --target x86_64-pc-windows-msvc
+      - name: Build release executable
+        shell: pwsh
+        run: |
+          $features = @()
+          if ("${{ inputs.enable_zpdf }}" -eq "true") { $features += "engine-zpdf" }
+          if ("${{ inputs.enable_mupdf }}" -eq "true") { $features += "engine-mupdf" }
+          if ($features.Count -gt 0) {
+            $featArg = $features -join ","
+            Write-Host "Building with optional features: $featArg"
+            cargo build --release --target x86_64-pc-windows-msvc --features $featArg
+          } else {
+            Write-Host "Building with default PDFium backend (fast & verified)"
+            cargo build --release --target x86_64-pc-windows-msvc
+          }
 
       - name: Stage portable bundle
         shell: pwsh

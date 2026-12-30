@@ -143,9 +143,19 @@ pub struct OutlineEntry {
     pub depth: usize,
 }
 
+/// Normalized (0.0..=1.0, top-down) highlight box on an unrotated page.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct HighlightRect {
+    pub left: f32,
+    pub top: f32,
+    pub right: f32,
+    pub bottom: f32,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct SearchHit {
-    pub page: usize, // 1-indexed
+    pub page: usize,               // 1-indexed
+    pub occurrence_on_page: usize, // 0-indexed match index within that page
     pub snippet: String,
 }
 
