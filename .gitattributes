@@ -1,0 +1,16 @@
+# Exclude the AI Studio browser-preview wrapper from GitHub's repository language stats
+# so the Languages bar reflects the actual Jelly Reader desktop app (Rust + Slint).
+src/** linguist-vendored
+*.ts linguist-vendored
+*.tsx linguist-vendored
+*.css linguist-vendored
+*.html linguist-vendored
+bun.lock linguist-vendored
+metadata.json linguist-vendored
+package.json linguist-vendored
+tsconfig.json linguist-vendored
+vite.config.ts linguist-vendored
+
+# Explicitly track the native Jelly Reader app source
+rust-jelly-reader/**/*.rs linguist-detectable=true
+rust-jelly-reader/**/*.slint linguist-detectable=true
