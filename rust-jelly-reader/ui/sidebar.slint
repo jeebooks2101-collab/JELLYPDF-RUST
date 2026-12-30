@@ -1,0 +1,212 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+
+component PaneBtn inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+
+    width: 32px;
+    height: 30px;
+    border-radius: 7px;
+    background: active ? Theme.accent_soft : (ta.has-hover ? Theme.bg_hover : transparent);
+
+    Text {
+        text: label;
+        color: active ? Theme.accent_text : Theme.text_secondary;
+        font-size: 14px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Sidebar inherits Rectangle {
+    in property <int> page_count: 4;
+    in property <int> current_page: 1;
+    // 0=Thumbnails, 1=Outline, 2=Comments, 3=Bookmarks, 4=Attachments
+    in-out property <int> active_pane: 0;
+    callback page_selected(int);
+
+    width: 204px;
+    background: Theme.bg_sidebar;
+
+    // Right hairline border
+    Rectangle {
+        x: parent.width - 1px;
+        width: 1px;
+        height: parent.height;
+        background: Theme.border_subtle;
+    }
+
+    VerticalLayout {
+        // Scrollable content area
+        Rectangle {
+            vertical-stretch: 1;
+
+            if active_pane == 0 : ScrollView {
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: 12px;
+                    alignment: start;
+
+                    for i in page_count : Rectangle {
+                        height: 206px;
+                        border-radius: 10px;
+                        background: (i + 1) == current_page ? Theme.bg_thumb_active : transparent;
+
+                        VerticalLayout {
+                            padding: 10px;
+                            spacing: 6px;
+                            alignment: center;
+
+                            // Paper thumbnail preview card
+                            Rectangle {
+                                width: 130px;
+                                height: 164px;
+                                x: (parent.width - self.width) / 2;
+                                background: #ffffff;
+                                border-radius: 2px;
+                                border-width: 1px;
+                                border-color: #d6d2cb;
+                                drop-shadow-blur: 4px;
+                                drop-shadow-color: #00000018;
+                                drop-shadow-offset-y: 1px;
+
+                                VerticalLayout {
+                                    padding: 12px;
+                                    spacing: 5px;
+                                    Rectangle { height: 6px; width: 90px; background: #262626; border-radius: 1px; }
+                                    Rectangle { height: 4px; width: 70px; background: #6b7280; border-radius: 1px; }
+                                    Rectangle { height: 4px; }
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        VerticalLayout {
+                                            spacing: 3px;
+                                            Rectangle { height: 2px; background: #d1d5db; }
+                                            Rectangle { height: 2px; background: #d1d5db; }
+                                            Rectangle { height: 2px; background: #e5e7eb; }
+                                            Rectangle { height: 2px; background: #d1d5db; }
+                                            Rectangle { height: 2px; background: #d1d5db; }
+                                            Rectangle { height: 2px; background: #e5e7eb; }
+                                            Rectangle { height: 2px; background: #d1d5db; }
+                                            Rectangle { height: 2px; background: #d1d5db; }
+                                        }
+                                        VerticalLayout {
+                                            spacing: 3px;
+                                            Rectangle { height: 2px; background: #d1d5db; }
+                                            Rectangle { height: 2px; background: #e5e7eb; }
+                                            Rectangle { height: 2px; background: #d1d5db; }
+                                            Rectangle { height: 2px; background: #d1d5db; }
+                                            Rectangle { height: 2px; background: #e5e7eb; }
+                                            Rectangle { height: 2px; background: #d1d5db; }
+                                            Rectangle { height: 2px; background: #d1d5db; }
+                                            Rectangle { height: 2px; background: #e5e7eb; }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Text {
+                                text: "" + (i + 1);
+                                color: (i + 1) == current_page ? Theme.accent_text : Theme.text_secondary;
+                                font-size: 11.5px;
+                                font-weight: (i + 1) == current_page ? 700 : 500;
+                                horizontal-alignment: center;
+                            }
+                        }
+
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.page_selected(i + 1); }
+                        }
+                    }
+                }
+            }
+
+            if active_pane == 1 : VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                alignment: start;
+                Text { text: "Document Outline"; color: Theme.text_secondary; font-size: 11px; font-weight: 600; }
+                for sec in ["Abstract", "I. Introduction", "II. Mathematical Model", "III. Finite Element Simulation", "IV. Experimental Results", "V. Conclusion"] : Rectangle {
+                    height: 28px;
+                    border-radius: 5px;
+                    background: sec_ta.has-hover ? Theme.bg_hover : transparent;
+                    Text { text: sec; color: Theme.text_primary; font-size: 12px; x: 8px; vertical-alignment: center; }
+                    sec_ta := TouchArea { mouse-cursor: pointer; clicked => { root.page_selected(1); } }
+                }
+            }
+
+            if active_pane == 2 : VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                alignment: start;
+                Text { text: "Annotations & Notes"; color: Theme.text_secondary; font-size: 11px; font-weight: 600; }
+                Rectangle {
+                    border-radius: 6px;
+                    background: Theme.bg_surface;
+                    border-width: 1px;
+                    border-color: Theme.border_subtle;
+                    VerticalLayout {
+                        padding: 10px;
+                        spacing: 4px;
+                        Text { text: "Page 1 — Note"; color: Theme.accent_text; font-size: 11px; font-weight: 700; }
+                        Text { text: "Verify eddy current loss formula under high frequency."; color: Theme.text_primary; font-size: 11.5px; wrap: word-wrap; }
+                    }
+                }
+            }
+
+            if active_pane == 3 : VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                alignment: start;
+                Text { text: "Bookmarks"; color: Theme.text_secondary; font-size: 11px; font-weight: 600; }
+                Rectangle {
+                    height: 30px;
+                    border-radius: 6px;
+                    background: Theme.bg_hover;
+                    Text { text: "Page 1 — Title & Abstract"; color: Theme.text_primary; font-size: 12px; x: 8px; vertical-alignment: center; }
+                    TouchArea { mouse-cursor: pointer; clicked => { root.page_selected(1); } }
+                }
+            }
+
+            if active_pane == 4 : VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                alignment: start;
+                Text { text: "Attachments"; color: Theme.text_secondary; font-size: 11px; font-weight: 600; }
+                Text { text: "No embedded files in this PDF."; color: Theme.text_muted; font-size: 12px; wrap: word-wrap; }
+            }
+        }
+
+        // Bottom 5-icon switcher bar: Thumbnails, Outline, Comments, Bookmarks, Attachments
+        Rectangle {
+            height: 44px;
+            background: Theme.bg_sidebar;
+
+            Rectangle {
+                y: 0px;
+                width: parent.width;
+                height: 1px;
+                background: Theme.border_subtle;
+            }
+
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                alignment: space-between;
+
+                PaneBtn { label: "⊞"; active: active_pane == 0; clicked => { active_pane = 0; } }
+                PaneBtn { label: "≡"; active: active_pane == 1; clicked => { active_pane = 1; } }
+                PaneBtn { label: "🗨"; active: active_pane == 2; clicked => { active_pane = 2; } }
+                PaneBtn { label: "⚑"; active: active_pane == 3; clicked => { active_pane = 3; } }
+                PaneBtn { label: "📎"; active: active_pane == 4; clicked => { active_pane = 4; } }
+            }
+        }
+    }
+}

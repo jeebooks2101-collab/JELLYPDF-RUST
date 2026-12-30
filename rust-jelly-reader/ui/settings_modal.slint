@@ -1,0 +1,443 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+
+component ThemeCard inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <color> swatch;
+    in property <bool> selected: false;
+    callback clicked();
+
+    height: 62px;
+    border-radius: 10px;
+    background: selected ? Theme.accent_soft : (ta.has-hover ? Theme.bg_hover : Theme.bg_surface);
+    border-width: selected ? 1.8px : 1px;
+    border-color: selected ? Theme.accent : Theme.border_subtle;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+        alignment: space-between;
+
+        HorizontalLayout {
+            spacing: 10px;
+            // Colored rounded square with small dark center dot matching screenshot
+            Rectangle {
+                width: 32px;
+                height: 32px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 8px;
+                background: swatch;
+
+                Rectangle {
+                    width: 10px;
+                    height: 10px;
+                    x: 11px;
+                    y: 11px;
+                    border-radius: 5px;
+                    background: #141518;
+                    border-width: 1px;
+                    border-color: #ffffff88;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                Text { text: title; color: Theme.text_primary; font-size: 13px; font-weight: 700; }
+                Text { text: subtitle; color: Theme.text_secondary; font-size: 11px; }
+            }
+        }
+
+        if selected : Text {
+            text: "✓";
+            color: Theme.accent_text;
+            font-size: 14px;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component PrefRow inherits Rectangle {
+    in property <string> icon_text;
+    in property <string> label;
+    in property <string> value_text;
+    in property <color> value_color: Theme.accent_text;
+    callback clicked();
+
+    height: 36px;
+    border-radius: 6px;
+    background: ta.has-hover ? Theme.bg_hover : transparent;
+
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        alignment: space-between;
+
+        HorizontalLayout {
+            spacing: 10px;
+            Text { text: icon_text; color: value_color == #f59e0b ? #f59e0b : Theme.text_secondary; font-size: 14px; width: 18px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { text: label; color: Theme.text_primary; font-size: 13px; vertical-alignment: center; }
+        }
+
+        Text { text: value_text; color: value_color; font-size: 12.5px; font-weight: 700; vertical-alignment: center; }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component SettingsModal inherits Rectangle {
+    in-out property <int> engine_index: 0; // 0=ZPDF (Default), 1=MuPDF, 2=PDFium
+    in-out property <int> memory_profile_index: 1; // 0=Ultra-Low, 1=Balanced, 2=Sharp
+    in property <bool> continuous_scroll: true;
+    in property <bool> dual_page: false;
+    in property <bool> invert_pdf: false;
+    in property <bool> blue_light_enabled: true;
+    in property <float> blue_light_warmth: 0.20;
+
+    callback close();
+    callback set_dark_mode(bool);
+    callback select_color_theme(int);
+    callback select_engine(int);
+    callback select_memory_profile(int);
+    callback toggle_continuous();
+    callback toggle_dual_page();
+    callback toggle_invert_pdf();
+    callback open_blue_light();
+
+    background: #00000070;
+
+    // Backdrop click closes modal
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    Rectangle {
+        width: 492px;
+        height: 670px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 14px;
+        background: Theme.dark_mode ? #232429 : #ffffff;
+        border-width: 1px;
+        border-color: Theme.border_subtle;
+        drop-shadow-blur: 32px;
+        drop-shadow-color: #00000060;
+        drop-shadow-offset-y: 12px;
+
+        // Absorb clicks inside modal
+        TouchArea {}
+
+        VerticalLayout {
+            // Header with JellyReader purple mascot logo
+            Rectangle {
+                height: 54px;
+                HorizontalLayout {
+                    padding-left: 18px;
+                    padding-right: 14px;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Image {
+                            source: @image-url("../assets/jelly_reader_logo.png");
+                            width: 26px;
+                            height: 26px;
+                            y: (parent.height - self.height) / 2;
+                            image-fit: contain;
+                        }
+                        Text {
+                            text: "Settings";
+                            color: Theme.text_primary;
+                            font-size: 16px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    Rectangle {
+                        width: 28px;
+                        height: 28px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 6px;
+                        background: x_ta.has-hover ? Theme.bg_hover : transparent;
+                        Text { text: "×"; color: Theme.text_secondary; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
+                        x_ta := TouchArea { mouse-cursor: pointer; clicked => { root.close(); } }
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: Theme.border_subtle; }
+
+            ScrollView {
+                vertical-stretch: 1;
+
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 18px;
+
+                    // Appearance: Light Mode | Dark Mode
+                    VerticalLayout {
+                        spacing: 8px;
+                        Text { text: "Appearance"; color: Theme.text_secondary; font-size: 12px; font-weight: 500; }
+
+                        Rectangle {
+                            height: 38px;
+                            border-radius: 8px;
+                            background: Theme.dark_mode ? #1b1c20 : #efece6;
+
+                            HorizontalLayout {
+                                padding: 3px;
+                                spacing: 3px;
+
+                                Rectangle {
+                                    border-radius: 6px;
+                                    horizontal-stretch: 1;
+                                    background: !Theme.dark_mode ? Theme.bg_surface : transparent;
+                                    Text {
+                                        text: "☀  Light Mode";
+                                        color: !Theme.dark_mode ? Theme.text_primary : Theme.text_secondary;
+                                        font-size: 12.5px;
+                                        font-weight: !Theme.dark_mode ? 700 : 500;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea { mouse-cursor: pointer; clicked => { root.set_dark_mode(false); } }
+                                }
+                                Rectangle {
+                                    border-radius: 6px;
+                                    horizontal-stretch: 1;
+                                    background: Theme.dark_mode ? #2f3138 : transparent;
+                                    Text {
+                                        text: "☾  Dark Mode";
+                                        color: Theme.dark_mode ? Theme.text_primary : Theme.text_secondary;
+                                        font-size: 12.5px;
+                                        font-weight: Theme.dark_mode ? 700 : 500;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea { mouse-cursor: pointer; clicked => { root.set_dark_mode(true); } }
+                                }
+                            }
+                        }
+                    }
+
+                    // Color Theme 2×2 grid
+                    VerticalLayout {
+                        spacing: 8px;
+                        Text { text: "Color Theme"; color: Theme.text_secondary; font-size: 12px; font-weight: 500; }
+
+                        HorizontalLayout {
+                            spacing: 10px;
+                            ThemeCard {
+                                horizontal-stretch: 1;
+                                title: "Classic";
+                                subtitle: "Clean slate & blue";
+                                swatch: #3b82f6;
+                                selected: Theme.color_theme_index == 0;
+                                clicked => { root.select_color_theme(0); }
+                            }
+                            ThemeCard {
+                                horizontal-stretch: 1;
+                                title: "Ember";
+                                subtitle: "Orange logo palette";
+                                swatch: #f97316;
+                                selected: Theme.color_theme_index == 1;
+                                clicked => { root.select_color_theme(1); }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            ThemeCard {
+                                horizontal-stretch: 1;
+                                title: "Indigo";
+                                subtitle: "Electric #635bff";
+                                swatch: #635bff;
+                                selected: Theme.color_theme_index == 2;
+                                clicked => { root.select_color_theme(2); }
+                            }
+                            ThemeCard {
+                                horizontal-stretch: 1;
+                                title: "Emerald";
+                                subtitle: "Calm forest green";
+                                swatch: #10b981;
+                                selected: Theme.color_theme_index == 3;
+                                clicked => { root.select_color_theme(3); }
+                            }
+                        }
+                    }
+
+                    // Rendering Engine (ZPDF default, MuPDF, PDFium)
+                    VerticalLayout {
+                        spacing: 8px;
+                        Text { text: "Rendering Engine"; color: Theme.text_secondary; font-size: 12px; font-weight: 500; }
+
+                        Rectangle {
+                            height: 52px;
+                            border-radius: 8px;
+                            background: Theme.dark_mode ? #1b1c20 : #efece6;
+
+                            HorizontalLayout {
+                                padding: 3px;
+                                spacing: 3px;
+
+                                for eng[idx] in [
+                                    { name: "ZPDF", sub: "Default • Fastest" },
+                                    { name: "MuPDF", sub: "High fidelity" },
+                                    { name: "PDFium", sub: "Broad compat" }
+                                ] : Rectangle {
+                                    border-radius: 6px;
+                                    horizontal-stretch: 1;
+                                    background: engine_index == idx ? (Theme.dark_mode ? #34363d : #ffffff) : transparent;
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        spacing: 1px;
+                                        Text { text: eng.name; color: engine_index == idx ? Theme.text_primary : Theme.text_secondary; font-size: 12.5px; font-weight: engine_index == idx ? 700 : 500; horizontal-alignment: center; }
+                                        Text { text: eng.sub; color: Theme.text_muted; font-size: 10.5px; horizontal-alignment: center; }
+                                    }
+
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => {
+                                            root.engine_index = idx;
+                                            root.select_engine(idx);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Memory & Performance
+                    VerticalLayout {
+                        spacing: 8px;
+                        Text { text: "Memory & Performance"; color: Theme.text_secondary; font-size: 12px; font-weight: 500; }
+
+                        Rectangle {
+                            height: 54px;
+                            border-radius: 8px;
+                            background: Theme.dark_mode ? #1b1c20 : #efece6;
+
+                            HorizontalLayout {
+                                padding: 3px;
+                                spacing: 3px;
+
+                                for prof[idx] in [
+                                    { name: "Ultra-Low", sub: "1× DPR, minimal buffer" },
+                                    { name: "Balanced", sub: "1.5× DPR, <200 MB target" },
+                                    { name: "Sharp", sub: "2× DPR, wider preload" }
+                                ] : Rectangle {
+                                    border-radius: 6px;
+                                    horizontal-stretch: 1;
+                                    background: memory_profile_index == idx ? (Theme.dark_mode ? #34363d : #ffffff) : transparent;
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        spacing: 1px;
+                                        Text { text: prof.name; color: memory_profile_index == idx ? Theme.text_primary : Theme.text_secondary; font-size: 12px; font-weight: memory_profile_index == idx ? 700 : 500; horizontal-alignment: center; }
+                                        Text { text: prof.sub; color: Theme.text_muted; font-size: 10px; horizontal-alignment: center; }
+                                    }
+
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => {
+                                            root.memory_profile_index = idx;
+                                            root.select_memory_profile(idx);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: "Off-screen pages, thumbnails, and inactive PDF tabs are automatically unloaded from memory while keeping smooth scrolling active.";
+                            color: Theme.text_muted;
+                            font-size: 11px;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    // Reading Preferences
+                    VerticalLayout {
+                        spacing: 4px;
+                        Text { text: "Reading Preferences"; color: Theme.text_secondary; font-size: 12px; font-weight: 500; }
+
+                        PrefRow {
+                            icon_text: "📜";
+                            label: "Continuous Scroll";
+                            value_text: continuous_scroll ? "On" : "Off";
+                            value_color: Theme.accent_text;
+                            clicked => { root.toggle_continuous(); }
+                        }
+                        PrefRow {
+                            icon_text: "◫";
+                            label: "Dual Page View";
+                            value_text: dual_page ? "On" : "Off";
+                            value_color: Theme.accent_text;
+                            clicked => { root.toggle_dual_page(); }
+                        }
+                        PrefRow {
+                            icon_text: "◐";
+                            label: "Inverted PDF Colors (Night)";
+                            value_text: invert_pdf ? "On" : "Off";
+                            value_color: Theme.accent_text;
+                            clicked => { root.toggle_invert_pdf(); }
+                        }
+                        PrefRow {
+                            icon_text: "◉";
+                            label: "Blue Light Filter";
+                            value_text: blue_light_enabled ? (Math.round(blue_light_warmth * 100) + "%") : "Off";
+                            value_color: blue_light_enabled ? #f59e0b : Theme.text_muted;
+                            clicked => { root.open_blue_light(); }
+                        }
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: Theme.border_subtle; }
+
+            // Footer: right-aligned blue Done button
+            Rectangle {
+                height: 56px;
+                HorizontalLayout {
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    alignment: end;
+
+                    Rectangle {
+                        width: 78px;
+                        height: 34px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 7px;
+                        background: Theme.accent;
+
+                        Text {
+                            text: "Done";
+                            color: #ffffff;
+                            font-size: 13px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.close(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

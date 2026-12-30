@@ -1,0 +1,299 @@
+import { Theme, TabItem } from "theme.slint";
+import { Toolbar } from "toolbar.slint";
+import { Sidebar } from "sidebar.slint";
+import { PdfCanvas } from "canvas.slint";
+import { TabSwitcherMenu } from "tab_switcher_menu.slint";
+import { BlueLightPopover } from "blue_light_popover.slint";
+import { ViewMenu } from "view_menu.slint";
+import { SettingsModal } from "settings_modal.slint";
+import { ShortcutsModal } from "shortcuts_modal.slint";
+
+export { Theme, TabItem }
+
+export component AppWindow inherits Window {
+    title: "Jelly Reader";
+    icon: @image-url("../assets/jelly_reader_logo.png");
+    min-width: 960px;
+    min-height: 620px;
+    preferred-width: 1280px;
+    preferred-height: 760px;
+    background: Theme.bg_window;
+
+    in-out property <string> active_filename: "Optimal_Design_and_Finite_Element_Simulation_of_Induction_Cooker_Magnetic_Circuit.pdf";
+    in-out property <[TabItem]> tabs: [];
+    in-out property <int> tab_count: 2;
+    in-out property <int> current_page: 1;
+    in-out property <int> page_count: 4;
+    in-out property <int> zoom_percent: 100;
+    in-out property <int> rotation_deg: 0;
+
+    in-out property <int> engine_index: 0;
+    in-out property <int> memory_profile_index: 1;
+    in-out property <bool> sidebar_open: true;
+    in-out property <bool> search_open: false;
+    in-out property <bool> tabs_menu_open: false;
+    in-out property <bool> blue_light_enabled: true;
+    in-out property <int> blue_light_preset_index: 1;
+    in-out property <float> blue_light_warmth: 0.20;
+    in-out property <float> blue_light_brightness: 0.96;
+    in-out property <bool> tint_entire_window: true;
+    in-out property <bool> blue_light_popover_open: false;
+    in-out property <bool> view_menu_open: false;
+    in-out property <bool> settings_open: false;
+    in-out property <bool> shortcuts_open: false;
+    in-out property <bool> continuous_scroll: true;
+    in-out property <bool> dual_page: false;
+    in-out property <bool> invert_pdf: false;
+    in-out property <int> sidebar_active_pane: 0;
+
+    callback toggle_dark_mode();
+    callback set_dark_mode(bool);
+    callback select_color_theme(int);
+    callback select_engine(int);
+    callback select_memory_profile(int);
+    callback select_blue_light_preset(int);
+    callback toggle_blue_light();
+    callback set_blue_light_warmth(float);
+    callback set_blue_light_brightness(float);
+    callback set_tint_entire_window(bool);
+    callback reset_blue_light();
+    callback toggle_continuous_scroll();
+    callback toggle_dual_page();
+    callback toggle_invert_pdf();
+    callback go_to_page(int);
+    callback adjust_zoom(float);
+    callback set_zoom(float);
+    callback rotate_cw();
+    callback select_tab(int);
+    callback close_tab(int);
+    callback open_pdf();
+
+    FocusScope {
+        width: parent.width;
+        height: parent.height;
+
+        key-pressed(ev) => {
+            if (ev.modifiers.control && ev.text == "d") {
+                root.toggle_dark_mode();
+                return accept;
+            }
+            if (ev.modifiers.control && ev.text == "b") {
+                root.toggle_blue_light();
+                return accept;
+            }
+            if (ev.modifiers.control && ev.text == "i") {
+                root.toggle_invert_pdf();
+                return accept;
+            }
+            if (ev.modifiers.control && ev.text == "o") {
+                root.open_pdf();
+                return accept;
+            }
+            if (ev.modifiers.control && ev.text == "f") {
+                root.search_open = !root.search_open;
+                return accept;
+            }
+            if (ev.modifiers.control && ev.text == "0") {
+                root.set_zoom(1.0);
+                return accept;
+            }
+            if (ev.text == Key.F9) {
+                root.sidebar_open = !root.sidebar_open;
+                return accept;
+            }
+            if (ev.text == Key.Escape) {
+                root.tabs_menu_open = false;
+                root.blue_light_popover_open = false;
+                root.view_menu_open = false;
+                root.settings_open = false;
+                root.shortcuts_open = false;
+                return accept;
+            }
+            return reject;
+        }
+
+        VerticalLayout {
+            Toolbar {
+                active_filename: root.active_filename;
+                tab_count: root.tab_count;
+                current_page: root.current_page;
+                page_count: root.page_count;
+                sidebar_open: root.sidebar_open;
+                outline_open: root.sidebar_open && root.sidebar_active_pane == 1;
+                search_open: root.search_open;
+                tabs_menu_open: root.tabs_menu_open;
+                blue_light_enabled: root.blue_light_enabled;
+                blue_light_popover_open: root.blue_light_popover_open;
+                view_menu_open: root.view_menu_open;
+
+                toggle_search => { root.search_open = !root.search_open; }
+                toggle_outline => {
+                    root.sidebar_open = true;
+                    root.sidebar_active_pane = 1;
+                }
+                toggle_sidebar => { root.sidebar_open = !root.sidebar_open; }
+                open_pdf => { root.open_pdf(); }
+                toggle_tabs_menu => {
+                    root.tabs_menu_open = !root.tabs_menu_open;
+                    root.blue_light_popover_open = false;
+                    root.view_menu_open = false;
+                }
+                go_to_page(p) => { root.go_to_page(p); }
+                toggle_dark_mode => { root.toggle_dark_mode(); }
+                toggle_blue_light_popover => {
+                    root.blue_light_popover_open = !root.blue_light_popover_open;
+                    root.tabs_menu_open = false;
+                    root.view_menu_open = false;
+                }
+                toggle_view_menu => {
+                    root.view_menu_open = !root.view_menu_open;
+                    root.tabs_menu_open = false;
+                    root.blue_light_popover_open = false;
+                }
+                open_settings => {
+                    root.settings_open = true;
+                    root.tabs_menu_open = false;
+                    root.blue_light_popover_open = false;
+                    root.view_menu_open = false;
+                }
+            }
+
+            HorizontalLayout {
+                vertical-stretch: 1;
+
+                if root.sidebar_open : Sidebar {
+                    page_count: root.page_count;
+                    current_page: root.current_page;
+                    active_pane <=> root.sidebar_active_pane;
+                    page_selected(p) => { root.go_to_page(p); }
+                }
+
+                PdfCanvas {
+                    horizontal-stretch: 1;
+                    active_filename: root.active_filename;
+                    current_page: root.current_page;
+                    page_count: root.page_count;
+                    zoom_percent: root.zoom_percent;
+                    rotation_deg: root.rotation_deg;
+                    continuous_scroll: root.continuous_scroll;
+                    dual_page: root.dual_page;
+                    invert_pdf: root.invert_pdf;
+                    blue_light_enabled: root.blue_light_enabled;
+                    blue_light_warmth: root.blue_light_warmth;
+                    tint_entire_window: root.tint_entire_window;
+                    zoom_in => { root.adjust_zoom(0.15); }
+                    zoom_out => { root.adjust_zoom(-0.15); }
+                    fit_view => { root.set_zoom(1.0); }
+                }
+            }
+        }
+
+        // Centered Multi-Tab Switcher Dropdown
+        if root.tabs_menu_open : TabSwitcherMenu {
+            x: (parent.width - self.width) / 2;
+            y: 48px;
+            tabs: root.tabs;
+            select_tab(id) => {
+                root.select_tab(id);
+                root.tabs_menu_open = false;
+            }
+            close_tab(id) => { root.close_tab(id); }
+            open_pdf => {
+                root.tabs_menu_open = false;
+                root.open_pdf();
+            }
+        }
+
+        // Blue Light Filter Popover anchored beneath amber Eye button
+        if root.blue_light_popover_open : BlueLightPopover {
+            x: parent.width - self.width - 68px;
+            y: 48px;
+            enabled <=> root.blue_light_enabled;
+            preset_index <=> root.blue_light_preset_index;
+            warmth <=> root.blue_light_warmth;
+            brightness <=> root.blue_light_brightness;
+            tint_entire_window <=> root.tint_entire_window;
+            toggle_enabled => { root.toggle_blue_light(); }
+            select_preset(idx) => { root.select_blue_light_preset(idx); }
+            warmth_changed(v) => { root.set_blue_light_warmth(v); }
+            brightness_changed(v) => { root.set_blue_light_brightness(v); }
+            toggle_tint_entire_window => { root.set_tint_entire_window(!root.tint_entire_window); }
+            reset_filter => { root.reset_blue_light(); }
+        }
+
+        // More Actions / View Menu anchored beneath vertical ⋮ button
+        if root.view_menu_open : ViewMenu {
+            x: parent.width - self.width - 14px;
+            y: 48px;
+            zoom_percent: root.zoom_percent;
+            continuous_scroll: root.continuous_scroll;
+            dual_page: root.dual_page;
+            rotate_cw => {
+                root.rotate_cw();
+                root.view_menu_open = false;
+            }
+            fit_page => {
+                root.set_zoom(0.95);
+                root.view_menu_open = false;
+            }
+            fit_width => {
+                root.set_zoom(1.35);
+                root.view_menu_open = false;
+            }
+            toggle_continuous => { root.toggle_continuous_scroll(); }
+            toggle_dual_page => { root.toggle_dual_page(); }
+            enter_presentation => {
+                root.sidebar_open = false;
+                root.view_menu_open = false;
+            }
+            open_properties => {
+                root.view_menu_open = false;
+                root.settings_open = true;
+            }
+            open_shortcuts => {
+                root.view_menu_open = false;
+                root.shortcuts_open = true;
+            }
+        }
+
+        // Settings Modal
+        if root.settings_open : SettingsModal {
+            width: parent.width;
+            height: parent.height;
+            engine_index <=> root.engine_index;
+            memory_profile_index <=> root.memory_profile_index;
+            continuous_scroll: root.continuous_scroll;
+            dual_page: root.dual_page;
+            invert_pdf: root.invert_pdf;
+            blue_light_enabled: root.blue_light_enabled;
+            blue_light_warmth: root.blue_light_warmth;
+            close => { root.settings_open = false; }
+            set_dark_mode(d) => { root.set_dark_mode(d); }
+            select_color_theme(idx) => { root.select_color_theme(idx); }
+            select_engine(idx) => { root.select_engine(idx); }
+            select_memory_profile(idx) => { root.select_memory_profile(idx); }
+            toggle_continuous => { root.toggle_continuous_scroll(); }
+            toggle_dual_page => { root.toggle_dual_page(); }
+            toggle_invert_pdf => { root.toggle_invert_pdf(); }
+            open_blue_light => {
+                root.settings_open = false;
+                root.blue_light_popover_open = true;
+            }
+        }
+
+        // Keyboard Shortcuts Modal
+        if root.shortcuts_open : ShortcutsModal {
+            width: parent.width;
+            height: parent.height;
+            close => { root.shortcuts_open = false; }
+        }
+
+        // Full-window Blue Light warmth tint overlay (pass-through — no TouchArea)
+        if root.blue_light_enabled && root.tint_entire_window : Rectangle {
+            width: parent.width;
+            height: parent.height;
+            background: #ff9a2e;
+            opacity: root.blue_light_warmth * 0.22;
+        }
+    }
+}

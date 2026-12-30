@@ -1,0 +1,68 @@
+name: Build Windows 11 EXE & Installer
+
+on:
+  push:
+    branches: ["main", "master"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Windows 11 (x86_64-pc-windows-msvc)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (MSVC)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo registry & target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release executable (ZPDF default)
+        run: cargo build --release --target x86_64-pc-windows-msvc
+
+      - name: Stage portable EXE
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          New-Item -ItemType Directory -Force -Path target\release | Out-Null
+          Copy-Item target\x86_64-pc-windows-msvc\release\jelly-reader.exe dist\jelly-reader.exe -Force
+          Copy-Item target\x86_64-pc-windows-msvc\release\jelly-reader.exe target\release\jelly-reader.exe -Force
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Compile Windows 11 Installer (.exe)
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\jelly-reader.iss
+
+      - name: Upload Portable EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JellyReader-Portable-Windows11-x64
+          path: dist/jelly-reader.exe
+
+      - name: Upload Windows 11 Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JellyReader-Installer-Windows11-x64
+          path: dist/JellyReader-Setup-x64.exe
+
+      - name: Publish GitHub Release (on v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/jelly-reader.exe
+            dist/JellyReader-Setup-x64.exe

@@ -1,0 +1,137 @@
+import { Theme, TabItem } from "theme.slint";
+
+export component TabSwitcherMenu inherits Rectangle {
+    in property <[TabItem]> tabs;
+    callback select_tab(int);
+    callback close_tab(int);
+    callback open_pdf();
+
+    width: 344px;
+    border-radius: 12px;
+    background: Theme.dark_mode ? #2a2b30 : #ffffff;
+    border-width: 1px;
+    border-color: Theme.border_subtle;
+    drop-shadow-blur: 24px;
+    drop-shadow-color: #00000050;
+    drop-shadow-offset-y: 8px;
+
+    VerticalLayout {
+        padding: 10px;
+        spacing: 6px;
+
+        // Header row: Open PDF Tabs (N) + blue "+ Open PDF" button
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 4px;
+            padding-top: 2px;
+            padding-bottom: 4px;
+            alignment: space-between;
+
+            Text {
+                text: "Open PDF Tabs (" + tabs.length + ")";
+                color: Theme.text_secondary;
+                font-size: 12px;
+                font-weight: 500;
+                vertical-alignment: center;
+            }
+
+            Rectangle {
+                height: 24px;
+                border-radius: 5px;
+                background: open_ta.has-hover ? Theme.accent_soft : transparent;
+
+                HorizontalLayout {
+                    padding-left: 6px;
+                    padding-right: 6px;
+                    spacing: 4px;
+                    Text {
+                        text: "+ Open PDF";
+                        color: Theme.accent_text;
+                        font-size: 12px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+
+                open_ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.open_pdf(); }
+                }
+            }
+        }
+
+        // Open PDF tab rows
+        for tab in tabs : Rectangle {
+            height: 50px;
+            border-radius: 8px;
+            background: tab.active ? (Theme.dark_mode ? #383a41 : #ebe8e3) : (row_ta.has-hover ? Theme.bg_hover : transparent);
+
+            row_ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.select_tab(tab.id); }
+            }
+
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 10px;
+                alignment: space-between;
+
+                HorizontalLayout {
+                    spacing: 10px;
+                    horizontal-stretch: 1;
+
+                    Text {
+                        text: tab.active ? "✓" : "📄";
+                        color: tab.active ? Theme.accent_text : Theme.text_secondary;
+                        font-size: 13px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        width: 18px;
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        horizontal-stretch: 1;
+
+                        Text {
+                            text: tab.filename;
+                            color: Theme.text_primary;
+                            font-size: 12.5px;
+                            font-weight: 600;
+                            overflow: elide;
+                        }
+
+                        Text {
+                            text: "Page " + tab.current_page + " of " + tab.page_count;
+                            color: Theme.text_secondary;
+                            font-size: 11px;
+                        }
+                    }
+                }
+
+                if tabs.length > 1 : Rectangle {
+                    width: 22px;
+                    height: 22px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 5px;
+                    background: close_ta.has-hover ? Theme.bg_elevated : transparent;
+
+                    Text {
+                        text: "×";
+                        color: Theme.text_secondary;
+                        font-size: 14px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    close_ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.close_tab(tab.id); }
+                    }
+                }
+            }
+        }
+    }
+}

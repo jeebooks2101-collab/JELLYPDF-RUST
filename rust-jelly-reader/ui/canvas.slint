@@ -1,0 +1,177 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+
+component FloatCircleBtn inherits Rectangle {
+    in property <string> label;
+    in property <length> font_px: 18px;
+    callback clicked();
+
+    width: 38px;
+    height: 38px;
+    border-radius: 19px;
+    background: ta.has-hover ? Theme.float_btn_hover : Theme.float_btn_bg;
+    drop-shadow-blur: 12px;
+    drop-shadow-color: #00000044;
+    drop-shadow-offset-y: 3px;
+
+    Text {
+        text: label;
+        color: #ffffff;
+        font-size: font_px;
+        font-weight: 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component PdfCanvas inherits Rectangle {
+    in property <string> active_filename;
+    in property <int> current_page: 1;
+    in property <int> page_count: 4;
+    in property <int> zoom_percent: 100;
+    in property <int> rotation_deg: 0;
+    in property <bool> continuous_scroll: true;
+    in property <bool> dual_page: false;
+    in property <bool> invert_pdf: false;
+    in property <bool> blue_light_enabled: true;
+    in property <float> blue_light_warmth: 0.20;
+    in property <bool> tint_entire_window: true;
+
+    callback zoom_in();
+    callback zoom_out();
+    callback fit_view();
+
+    background: Theme.bg_canvas;
+
+    ScrollView {
+        VerticalLayout {
+            padding: 18px;
+            spacing: 20px;
+            alignment: start;
+
+            HorizontalLayout {
+                alignment: center;
+                spacing: 16px;
+
+                // Primary rendered page sheet (in Rust backend, populated via Image from ZPDF/MuPDF/PDFium cache)
+                Rectangle {
+                    width: 680px * (zoom_percent / 100.0);
+                    height: 880px * (zoom_percent / 100.0);
+                    background: invert_pdf ? #18181b : #ffffff;
+                    border-radius: 2px;
+                    drop-shadow-blur: 16px;
+                    drop-shadow-color: #00000028;
+                    drop-shadow-offset-y: 3px;
+
+                    VerticalLayout {
+                        padding: 46px;
+                        spacing: 14px;
+                        alignment: start;
+
+                        Text {
+                            text: "Optimal Design and Finite Element Simulation of Induction Cooker Magnetic Circuit";
+                            color: invert_pdf ? #f4f4f5 : #161616;
+                            font-size: 24px;
+                            font-weight: 500;
+                            horizontal-alignment: center;
+                            wrap: word-wrap;
+                        }
+
+                        Text {
+                            text: "Qiang Tong¹, Lianmin Hu¹  •  Page " + current_page + " of " + page_count;
+                            color: invert_pdf ? #a1a1aa : #374151;
+                            font-size: 13px;
+                            horizontal-alignment: center;
+                        }
+
+                        Rectangle { height: 6px; }
+
+                        HorizontalLayout {
+                            spacing: 26px;
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "Abstract—Based on the analysis of the structure and principle of the induction cooker heating, combined with advanced finite element numerical simulation software, this paper establishes a two-dimensional simplified magnetic circuit simulation model of induction cooker. Results indicate higher energy conversion efficiency and uniform heating.";
+                                color: invert_pdf ? #d4d4d8 : #1f2937;
+                                font-size: 13px;
+                                wrap: word-wrap;
+                            }
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "I. INTRODUCTION\n\nInduction cooker is based on the principle of induction heating: when the high-frequency current flows through the coil conductor, an alternating magnetic field is generated in the space around the coil, inducing eddy currents in the target vessel.";
+                                color: invert_pdf ? #d4d4d8 : #1f2937;
+                                font-size: 13px;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+
+                    // Canvas-only Blue Light warmth overlay (when "Tint entire window" is unchecked)
+                    if blue_light_enabled && !tint_entire_window : Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+                        background: #ff9f2e;
+                        opacity: blue_light_warmth * 0.24;
+                    }
+                }
+
+                // Secondary page when Dual Page view is enabled
+                if dual_page && current_page < page_count : Rectangle {
+                    width: 680px * (zoom_percent / 100.0);
+                    height: 880px * (zoom_percent / 100.0);
+                    background: invert_pdf ? #18181b : #ffffff;
+                    border-radius: 2px;
+                    drop-shadow-blur: 16px;
+                    drop-shadow-color: #00000028;
+                    drop-shadow-offset-y: 3px;
+
+                    VerticalLayout {
+                        padding: 46px;
+                        spacing: 12px;
+                        Text {
+                            text: "Page " + (current_page + 1) + " — Spread View";
+                            color: invert_pdf ? #f4f4f5 : #161616;
+                            font-size: 16px;
+                            font-weight: 600;
+                        }
+                        Text {
+                            text: "Dual Page spread renders adjacent pages simultaneously from the shared LRU page cache.";
+                            color: invert_pdf ? #a1a1aa : #4b5563;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Bottom-right vertically stacked circular charcoal controls (Fit/Fullscreen, +, -)
+    VerticalLayout {
+        x: parent.width - 56px;
+        y: parent.height - 146px;
+        spacing: 10px;
+
+        FloatCircleBtn {
+            label: "⛶";
+            font_px: 16px;
+            clicked => { root.fit_view(); }
+        }
+        FloatCircleBtn {
+            label: "+";
+            font_px: 20px;
+            clicked => { root.zoom_in(); }
+        }
+        FloatCircleBtn {
+            label: "−";
+            font_px: 20px;
+            clicked => { root.zoom_out(); }
+        }
+    }
+}

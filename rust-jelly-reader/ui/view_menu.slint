@@ -1,0 +1,149 @@
+import { Theme } from "theme.slint";
+
+component MenuRow inherits Rectangle {
+    in property <string> icon_text: "";
+    in property <string> label;
+    in property <string> right_text: "";
+    in property <color> right_color: Theme.text_secondary;
+    in property <bool> right_bold: false;
+    callback clicked();
+
+    height: 36px;
+    border-radius: 6px;
+    background: ta.has-hover ? Theme.bg_hover : transparent;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+        alignment: space-between;
+
+        HorizontalLayout {
+            spacing: 10px;
+            if icon_text != "" : Text {
+                text: icon_text;
+                color: Theme.text_secondary;
+                font-size: 13px;
+                width: 16px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            Text {
+                text: label;
+                color: Theme.text_primary;
+                font-size: 13px;
+                vertical-alignment: center;
+            }
+        }
+
+        if right_text != "" : Text {
+            text: right_text;
+            color: right_color;
+            font-size: 12.5px;
+            font-weight: right_bold ? 700 : 500;
+            vertical-alignment: center;
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Divider inherits Rectangle {
+    height: 1px;
+    background: Theme.border_subtle;
+}
+
+export component ViewMenu inherits Rectangle {
+    in property <int> zoom_percent: 148;
+    in property <bool> continuous_scroll: true;
+    in property <bool> dual_page: false;
+
+    callback rotate_cw();
+    callback fit_page();
+    callback fit_width();
+    callback toggle_continuous();
+    callback toggle_dual_page();
+    callback enter_presentation();
+    callback open_properties();
+    callback open_shortcuts();
+
+    width: 244px;
+    border-radius: 12px;
+    background: Theme.dark_mode ? #2a2b30 : #ffffff;
+    border-width: 1px;
+    border-color: Theme.border_subtle;
+    drop-shadow-blur: 24px;
+    drop-shadow-color: #00000048;
+    drop-shadow-offset-y: 8px;
+
+    VerticalLayout {
+        padding: 6px;
+        spacing: 2px;
+
+        MenuRow {
+            label: "Rotate";
+            right_text: "↻";
+            right_color: Theme.text_primary;
+            clicked => { root.rotate_cw(); }
+        }
+        MenuRow {
+            label: "Zoom";
+            right_text: zoom_percent + "%";
+            right_color: Theme.text_primary;
+            right_bold: true;
+        }
+
+        Divider {}
+
+        MenuRow {
+            label: "Fit Page";
+            clicked => { root.fit_page(); }
+        }
+        MenuRow {
+            label: "Fit Width";
+            clicked => { root.fit_width(); }
+        }
+
+        Divider {}
+
+        MenuRow {
+            icon_text: "📜";
+            label: "Continuous";
+            right_text: continuous_scroll ? "On" : "Off";
+            right_color: Theme.accent_text;
+            right_bold: true;
+            clicked => { root.toggle_continuous(); }
+        }
+        MenuRow {
+            icon_text: "◫";
+            label: "Dual Page";
+            right_text: dual_page ? "On" : "Off";
+            right_color: Theme.accent_text;
+            right_bold: true;
+            clicked => { root.toggle_dual_page(); }
+        }
+        MenuRow {
+            icon_text: "⤢";
+            label: "Presentation";
+            right_text: "F5";
+            right_color: Theme.text_muted;
+            clicked => { root.enter_presentation(); }
+        }
+
+        Divider {}
+
+        MenuRow {
+            icon_text: "ⓘ";
+            label: "Properties";
+            clicked => { root.open_properties(); }
+        }
+        MenuRow {
+            icon_text: "⌨";
+            label: "Keyboard Shortcuts";
+            clicked => { root.open_shortcuts(); }
+        }
+    }
+}

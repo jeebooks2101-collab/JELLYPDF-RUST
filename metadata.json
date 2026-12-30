@@ -1,0 +1,6 @@
+{
+  "name": "Jelly Reader",
+  "description": "Multi-engine PDF reader built with Rust & Slint architecture, featuring ZPDF, MuPDF, and PDFium rendering options, multi-tab reading, blue light filtering, themes, and memory profiles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

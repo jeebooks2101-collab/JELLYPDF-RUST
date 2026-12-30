@@ -1,0 +1,162 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+
+export component ShortcutsModal inherits Rectangle {
+    callback close();
+
+    background: #00000070;
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    Rectangle {
+        width: 472px;
+        height: 616px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 14px;
+        background: Theme.dark_mode ? #232429 : #ffffff;
+        border-width: 1px;
+        border-color: Theme.border_subtle;
+        drop-shadow-blur: 32px;
+        drop-shadow-color: #00000060;
+        drop-shadow-offset-y: 12px;
+
+        TouchArea {}
+
+        VerticalLayout {
+            // Header
+            Rectangle {
+                height: 54px;
+                HorizontalLayout {
+                    padding-left: 20px;
+                    padding-right: 14px;
+                    alignment: space-between;
+
+                    Text {
+                        text: "Keyboard Shortcuts";
+                        color: Theme.text_primary;
+                        font-size: 16px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+
+                    Rectangle {
+                        width: 28px;
+                        height: 28px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 6px;
+                        background: x_ta.has-hover ? Theme.bg_hover : transparent;
+                        Text { text: "×"; color: Theme.text_secondary; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
+                        x_ta := TouchArea { mouse-cursor: pointer; clicked => { root.close(); } }
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: Theme.border_subtle; }
+
+            ScrollView {
+                vertical-stretch: 1;
+
+                VerticalLayout {
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    padding-top: 6px;
+                    padding-bottom: 6px;
+
+                    for row in [
+                        { label: "Open PDF file", keys: "Ctrl + O" },
+                        { label: "Find text in document", keys: "Ctrl + F" },
+                        { label: "Toggle left sidebar", keys: "F9" },
+                        { label: "Blue Light Filter", keys: "Ctrl + B" },
+                        { label: "Night / Inverted colors", keys: "Ctrl + I" },
+                        { label: "Presentation mode", keys: "F5" },
+                        { label: "Print document", keys: "Ctrl + P" },
+                        { label: "Zoom in / out", keys: "Ctrl + + / −" },
+                        { label: "Reset zoom (100%)", keys: "Ctrl + 0" },
+                        { label: "Fit to width", keys: "Ctrl + W" },
+                        { label: "Rotate clockwise", keys: "Ctrl + Right" },
+                        { label: "Next / Previous page", keys: "J / K or PgDn / PgUp" },
+                        { label: "First / Last page", keys: "Home / End" },
+                        { label: "Toggle dark chrome", keys: "Ctrl + D" },
+                    ] : Rectangle {
+                        height: 36px;
+
+                        Rectangle {
+                            y: parent.height - 1px;
+                            width: parent.width;
+                            height: 1px;
+                            background: Theme.border_subtle;
+                            opacity: 0.55;
+                        }
+
+                        HorizontalLayout {
+                            alignment: space-between;
+
+                            Text {
+                                text: row.label;
+                                color: Theme.text_primary;
+                                font-size: 13px;
+                                vertical-alignment: center;
+                            }
+
+                            Rectangle {
+                                height: 24px;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 5px;
+                                background: Theme.dark_mode ? #2f3138 : #f2efe9;
+                                border-width: 1px;
+                                border-color: Theme.border_subtle;
+
+                                HorizontalLayout {
+                                    padding-left: 8px;
+                                    padding-right: 8px;
+                                    Text {
+                                        text: row.keys;
+                                        color: Theme.text_primary;
+                                        font-size: 11px;
+                                        font-weight: 500;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Footer with clean Close button
+            Rectangle {
+                height: 58px;
+                HorizontalLayout {
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    alignment: end;
+
+                    Rectangle {
+                        width: 78px;
+                        height: 34px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 8px;
+                        background: Theme.dark_mode ? #ffffff : #18191c;
+
+                        Text {
+                            text: "Close";
+                            color: Theme.dark_mode ? #141518 : #ffffff;
+                            font-size: 13px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.close(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
