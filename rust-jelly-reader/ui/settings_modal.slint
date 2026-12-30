@@ -402,6 +402,52 @@ export component SettingsModal inherits Rectangle {
                             clicked => { root.open_blue_light(); }
                         }
                     }
+
+                    // About section
+                    VerticalLayout {
+                        spacing: 8px;
+                        Text { text: "About"; color: Theme.text_secondary; font-size: 12px; font-weight: 500; }
+
+                        Rectangle {
+                            height: 62px;
+                            border-radius: 10px;
+                            background: Theme.dark_mode ? #1b1c20 : #f7f4ef;
+                            border-width: 1px;
+                            border-color: Theme.border_subtle;
+
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                padding-right: 14px;
+                                spacing: 12px;
+                                alignment: space-between;
+
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    Image {
+                                        source: @image-url("../assets/jelly_reader_pdf.png");
+                                        width: 34px;
+                                        height: 34px;
+                                        y: (parent.height - self.height) / 2;
+                                        image-fit: contain;
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        spacing: 2px;
+                                        Text { text: "Jelly Reader"; color: Theme.text_primary; font-size: 13px; font-weight: 700; }
+                                        Text { text: "Multi-engine PDF reader • Rust & Slint"; color: Theme.text_secondary; font-size: 11px; }
+                                    }
+                                }
+
+                                Text {
+                                    text: "Version 1.0.0";
+                                    color: Theme.accent_text;
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
                 }
             }
 

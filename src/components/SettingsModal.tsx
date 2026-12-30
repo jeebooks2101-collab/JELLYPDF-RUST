@@ -275,6 +275,31 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </span>
             </button>
           </section>
+
+          {/* About */}
+          <section className="space-y-2">
+            <div className="text-[12px] font-medium text-[var(--text-secondary)]">About</div>
+            <div className="flex items-center justify-between rounded-[10px] border border-[var(--border-color)] bg-[#f7f4ef] px-3 py-2.5 dark:bg-[#1b1c20]">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src="/assets/aistudio/FINALIZE_LOGO_9f1e6f8b.png"
+                  alt="Jelly Reader PDF Icon"
+                  className="h-9 w-9 shrink-0 object-contain"
+                />
+                <div>
+                  <div className="text-[13px] font-bold text-[var(--text-primary)]">
+                    Jelly Reader
+                  </div>
+                  <div className="text-[11px] text-[var(--text-secondary)]">
+                    Multi-engine PDF reader · Rust &amp; Slint
+                  </div>
+                </div>
+              </div>
+              <span className="shrink-0 text-[12px] font-bold text-[var(--accent-text)] tabular-nums">
+                Version 1.0.0
+              </span>
+            </div>
+          </section>
         </div>
 
         {/* Footer */}

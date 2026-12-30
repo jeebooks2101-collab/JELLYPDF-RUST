@@ -435,15 +435,11 @@ fn main() -> Result<(), slint::PlatformError> {
                 if s.tabs.len() > 1 {
                     if let Some(pos) = s.tabs.iter().position(|t| t.id == tab_id as u64) {
                         s.tabs.remove(pos);
-                        s.cache.evict_inactive_tabs(
-                            s.tabs
-                                .get(s.active_tab_index.min(s.tabs.len() - 1))
-                                .map(|t| t.id)
-                                .unwrap_or(0),
-                        );
                         if s.active_tab_index >= s.tabs.len() {
                             s.active_tab_index = s.tabs.len() - 1;
                         }
+                        let keep_id = s.tabs[s.active_tab_index].id;
+                        s.cache.evict_inactive_tabs(keep_id);
                         sync_tabs_to_ui(&w, &s);
                     }
                 }
@@ -470,6 +466,7 @@ fn main() -> Result<(), slint::PlatformError> {
                     let id = s.next_tab_id;
                     s.next_tab_id += 1;
                     let page_count = 1; // Real PDF backends return exact page count via engine.open()
+                    let engine_label = s.prefs.engine.label();
                     s.tabs.push(DocumentTab {
                         id,
                         filename: filename.clone(),
@@ -483,7 +480,7 @@ fn main() -> Result<(), slint::PlatformError> {
                         attachments: vec![],
                         properties: DocumentProperties {
                             title: filename,
-                            creator: format!("Jelly Reader ({})", s.prefs.engine.label()),
+                            creator: format!("Jelly Reader ({})", engine_label),
                             pdf_version: "1.7".into(),
                             page_size: "Letter (8.5 × 11 in)".into(),
                             file_size_label: "—".into(),

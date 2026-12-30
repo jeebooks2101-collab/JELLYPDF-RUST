@@ -49,4 +49,6 @@ export const RUST_SLINT_FILES: SourceFileEntry[] = [
 export const BINARY_ASSET_URLS = [
   { zipPath: 'assets/jelly_reader.ico', url: '/assets/jelly-reader/jelly_reader.ico' },
   { zipPath: 'assets/jelly_reader_logo.png', url: '/assets/jelly-reader/jelly_reader_logo.png' },
+  { zipPath: 'assets/jelly_reader_pdf.ico', url: '/assets/jelly-reader/jelly_reader_pdf.ico' },
+  { zipPath: 'assets/jelly_reader_pdf.png', url: '/assets/jelly-reader/jelly_reader_pdf.png' },
 ];
