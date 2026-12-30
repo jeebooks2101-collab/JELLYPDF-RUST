@@ -17,9 +17,9 @@ export component ShortcutsModal inherits Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: 14px;
-        background: Theme.bg_surface;
+        background: Theme.p.surface;
         border-width: 1px;
-        border-color: Theme.border_subtle;
+        border-color: Theme.p.border-col;
         drop-shadow-blur: 32px;
         drop-shadow-color: #00000060;
         drop-shadow-offset-y: 12px;
@@ -36,7 +36,7 @@ export component ShortcutsModal inherits Rectangle {
 
                     Text {
                         text: "Keyboard Shortcuts";
-                        color: Theme.text_primary;
+                        color: Theme.p.text-primary;
                         font-size: 16px;
                         font-weight: 700;
                         vertical-alignment: center;
@@ -48,15 +48,15 @@ export component ShortcutsModal inherits Rectangle {
                             width: 28px;
                             height: 28px;
                             border-radius: 6px;
-                            background: x_ta.has-hover ? Theme.bg_hover : transparent;
-                            IconClose { x: 6px; y: 6px; size: 16px; icon_color: Theme.text_secondary; }
+                            background: x_ta.has-hover ? Theme.p.surface-hover : transparent;
+                            IconClose { x: 6px; y: 6px; size: 16px; icon_color: Theme.p.text-secondary; }
                             x_ta := TouchArea { mouse-cursor: pointer; clicked => { root.close(); } }
                         }
                     }
                 }
             }
 
-            Rectangle { height: 1px; background: Theme.border_subtle; }
+            Rectangle { height: 1px; background: Theme.p.border-col; }
 
             ScrollView {
                 vertical-stretch: 1;
@@ -90,7 +90,7 @@ export component ShortcutsModal inherits Rectangle {
                             y: parent.height - 1px;
                             width: parent.width;
                             height: 1px;
-                            background: Theme.border_subtle;
+                            background: Theme.p.border-col;
                             opacity: 0.55;
                         }
 
@@ -99,7 +99,7 @@ export component ShortcutsModal inherits Rectangle {
 
                             Text {
                                 text: row.label;
-                                color: Theme.text_primary;
+                                color: Theme.p.text-primary;
                                 font-size: 13px;
                                 vertical-alignment: center;
                             }
@@ -109,16 +109,16 @@ export component ShortcutsModal inherits Rectangle {
                                 Rectangle {
                                     height: 24px;
                                     border-radius: 5px;
-                                    background: Theme.bg_elevated;
+                                    background: Theme.p.surface-muted;
                                     border-width: 1px;
-                                    border-color: Theme.border_subtle;
+                                    border-color: Theme.p.border-col;
 
                                     HorizontalLayout {
                                         padding-left: 8px;
                                         padding-right: 8px;
                                         Text {
                                             text: row.keys;
-                                            color: Theme.text_primary;
+                                            color: Theme.p.text-primary;
                                             font-size: 11px;
                                             font-weight: 500;
                                             vertical-alignment: center;
@@ -143,11 +143,11 @@ export component ShortcutsModal inherits Rectangle {
                             width: 78px;
                             height: 34px;
                             border-radius: 8px;
-                            background: Theme.dark_mode ? #ffffff : #18191c;
+                            background: Theme.dark ? #ffffff : #18191c;
 
                             Text {
                                 text: "Close";
-                                color: Theme.dark_mode ? #141518 : #ffffff;
+                                color: Theme.dark ? #141518 : #ffffff;
                                 font-size: 13px;
                                 font-weight: 700;
                                 horizontal-alignment: center;

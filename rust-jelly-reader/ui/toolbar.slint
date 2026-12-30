@@ -14,8 +14,8 @@ import {
 
 component ToolbarIconBtn inherits Rectangle {
     in property <bool> active: false;
-    in property <color> active_bg: Theme.accent_soft;
-    in property <color> active_border: Theme.accent;
+    in property <color> active_bg: Theme.p.accent-soft;
+    in property <color> active_border: Theme.p.accent-ring;
     callback clicked();
 
     width: 32px;
@@ -23,7 +23,7 @@ component ToolbarIconBtn inherits Rectangle {
     border-radius: 7px;
     border-width: active ? 1px : 0px;
     border-color: active ? active_border : transparent;
-    background: active ? active_bg : (ta.has-hover ? Theme.bg_hover : transparent);
+    background: active ? active_bg : (ta.has-hover ? Theme.p.surface-hover : transparent);
 
     @children
 
@@ -57,16 +57,18 @@ export component Toolbar inherits Rectangle {
     callback toggle_blue_light_popover();
     callback toggle_view_menu();
     callback open_settings();
+    callback typing_changed(bool);
+    callback request_focus();
 
     height: 46px;
-    background: Theme.bg_toolbar;
+    background: Theme.p.header-bg;
 
     // Bottom hairline border
     Rectangle {
         y: parent.height - 1px;
         width: parent.width;
         height: 1px;
-        background: Theme.border_subtle;
+        background: Theme.p.border-col;
     }
 
     HorizontalLayout {
@@ -87,12 +89,12 @@ export component Toolbar inherits Rectangle {
                     clicked => { toggle_search(); }
                     IconSearch {
                         x: 8px; y: 7px; size: 16px;
-                        icon_color: search_open ? Theme.accent_text : Theme.text_primary;
+                        icon_color: search_open ? Theme.p.accent : Theme.p.text-primary;
                     }
                 }
             }
 
-            // Crisp Jelly Reader logo
+            // Crisp Jelly Reader logo + themed ink-brand title
             HorizontalLayout {
                 spacing: 6px;
                 padding-left: 4px;
@@ -111,7 +113,7 @@ export component Toolbar inherits Rectangle {
 
                 Text {
                     text: "JELLY READER";
-                    color: Theme.text_primary;
+                    color: Theme.p.ink-brand;
                     font-size: 12px;
                     font-weight: 800;
                     vertical-alignment: center;
@@ -125,7 +127,7 @@ export component Toolbar inherits Rectangle {
                     clicked => { toggle_outline(); }
                     IconMenu {
                         x: 8px; y: 7px; size: 16px;
-                        icon_color: outline_open ? Theme.accent_text : Theme.text_primary;
+                        icon_color: outline_open ? Theme.p.accent : Theme.p.text-primary;
                     }
                 }
             }
@@ -135,7 +137,7 @@ export component Toolbar inherits Rectangle {
                 Rectangle {
                     width: 1px;
                     height: 18px;
-                    background: Theme.border_subtle;
+                    background: Theme.p.border-col;
                 }
             }
 
@@ -146,7 +148,7 @@ export component Toolbar inherits Rectangle {
                     clicked => { toggle_sidebar(); }
                     IconSidebarLeft {
                         x: 8px; y: 7px; size: 16px;
-                        icon_color: sidebar_open ? Theme.accent_text : Theme.text_primary;
+                        icon_color: sidebar_open ? Theme.p.accent : Theme.p.text-primary;
                     }
                 }
             }
@@ -157,7 +159,7 @@ export component Toolbar inherits Rectangle {
                     clicked => { open_pdf(); }
                     IconFilePlus {
                         x: 8px; y: 7px; size: 16px;
-                        icon_color: Theme.text_primary;
+                        icon_color: Theme.p.text-primary;
                     }
                 }
             }
@@ -175,7 +177,7 @@ export component Toolbar inherits Rectangle {
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
                 border-radius: 7px;
-                background: tabs_menu_open || tab_ta.has-hover ? Theme.bg_elevated : transparent;
+                background: tabs_menu_open || tab_ta.has-hover ? Theme.p.surface-hover : transparent;
 
                 HorizontalLayout {
                     padding-left: 12px;
@@ -186,7 +188,7 @@ export component Toolbar inherits Rectangle {
                     Text {
                         horizontal-stretch: 1;
                         text: active_filename;
-                        color: Theme.text_primary;
+                        color: Theme.p.text-primary;
                         font-size: 12.5px;
                         font-weight: 700;
                         overflow: elide;
@@ -196,7 +198,7 @@ export component Toolbar inherits Rectangle {
 
                     if tab_count > 1 : Text {
                         text: "(" + tab_count + ")";
-                        color: Theme.text_secondary;
+                        color: Theme.p.text-secondary;
                         font-size: 12px;
                         font-weight: 600;
                         vertical-alignment: center;
@@ -206,7 +208,7 @@ export component Toolbar inherits Rectangle {
                         alignment: center;
                         IconChevronDown {
                             size: 14px;
-                            icon_color: Theme.text_secondary;
+                            icon_color: Theme.p.text-secondary;
                         }
                     }
                 }
@@ -235,12 +237,12 @@ export component Toolbar inherits Rectangle {
                         height: 28px;
                         border-radius: 6px;
                         border-width: 1px;
-                        border-color: page_input.has-focus ? Theme.accent : Theme.border_subtle;
-                        background: Theme.bg_elevated;
+                        border-color: page_input.has-focus ? Theme.p.accent-ring : Theme.p.border-col;
+                        background: Theme.p.surface-muted;
 
                         page_input := TextInput {
                             text: "" + current_page;
-                            color: Theme.text_primary;
+                            color: Theme.p.text-primary;
                             font-size: 12.5px;
                             font-weight: 600;
                             horizontal-alignment: right;
@@ -249,8 +251,13 @@ export component Toolbar inherits Rectangle {
                             height: parent.height;
                             x: 4px;
                             single-line: true;
+                            changed has-focus => {
+                                root.typing_changed(self.has-focus);
+                            }
                             accepted => {
                                 root.go_to_page(Math.round(self.text.to-float()));
+                                root.typing_changed(false);
+                                root.request_focus();
                             }
                         }
                     }
@@ -258,7 +265,7 @@ export component Toolbar inherits Rectangle {
 
                 Text {
                     text: "of " + page_count;
-                    color: Theme.text_secondary;
+                    color: Theme.p.text-secondary;
                     font-size: 12.5px;
                     vertical-alignment: center;
                 }
@@ -269,8 +276,8 @@ export component Toolbar inherits Rectangle {
                 alignment: center;
                 ToolbarIconBtn {
                     clicked => { toggle_dark_mode(); }
-                    if Theme.dark_mode : IconSun { x: 8px; y: 7px; size: 16px; icon_color: Theme.text_primary; }
-                    if !Theme.dark_mode : IconMoon { x: 8px; y: 7px; size: 16px; icon_color: Theme.text_primary; }
+                    if Theme.dark : IconSun { x: 8px; y: 7px; size: 16px; icon_color: Theme.p.text-primary; }
+                    if !Theme.dark : IconMoon { x: 8px; y: 7px; size: 16px; icon_color: Theme.p.text-primary; }
                 }
             }
 
@@ -279,12 +286,12 @@ export component Toolbar inherits Rectangle {
                 alignment: center;
                 ToolbarIconBtn {
                     active: blue_light_enabled || blue_light_popover_open;
-                    active_bg: blue_light_enabled ? Theme.amber_bg : Theme.bg_elevated;
-                    active_border: blue_light_enabled ? #d97706 : Theme.border_subtle;
+                    active_bg: blue_light_enabled ? Theme.amber-bg : Theme.p.surface-muted;
+                    active_border: blue_light_enabled ? #d97706 : Theme.p.border-col;
                     clicked => { toggle_blue_light_popover(); }
                     IconEye {
                         x: 8px; y: 7px; size: 16px;
-                        icon_color: blue_light_enabled ? Theme.amber_fg : Theme.text_primary;
+                        icon_color: blue_light_enabled ? Theme.amber-fg : Theme.p.text-primary;
                     }
                 }
             }
@@ -297,7 +304,7 @@ export component Toolbar inherits Rectangle {
                     clicked => { toggle_view_menu(); }
                     IconMoreVertical {
                         x: 8px; y: 7px; size: 16px;
-                        icon_color: view_menu_open ? Theme.accent_text : Theme.text_primary;
+                        icon_color: view_menu_open ? Theme.p.accent : Theme.p.text-primary;
                     }
                 }
             }
@@ -309,7 +316,7 @@ export component Toolbar inherits Rectangle {
                     clicked => { open_settings(); }
                     IconSettings {
                         x: 8px; y: 7px; size: 16px;
-                        icon_color: Theme.text_primary;
+                        icon_color: Theme.p.text-primary;
                     }
                 }
             }

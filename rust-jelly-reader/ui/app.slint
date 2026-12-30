@@ -1,4 +1,4 @@
-import { Theme, TabItem, ThumbItem, OutlineRow, BookmarkRow, SearchRow, PageRow } from "theme.slint";
+import { Theme, ThemeId, TabItem, ThumbItem, OutlineRow, BookmarkRow, SearchRow, PageRow } from "theme.slint";
 import { Toolbar } from "toolbar.slint";
 import { Sidebar } from "sidebar.slint";
 import { PdfCanvas } from "canvas.slint";
@@ -9,7 +9,7 @@ import { SettingsModal } from "settings_modal.slint";
 import { ShortcutsModal } from "shortcuts_modal.slint";
 import { PropertiesModal } from "properties_modal.slint";
 
-export { Theme, TabItem, ThumbItem, OutlineRow, BookmarkRow, SearchRow, PageRow }
+export { Theme, ThemeId, TabItem, ThumbItem, OutlineRow, BookmarkRow, SearchRow, PageRow }
 
 export component AppWindow inherits Window {
     title: "Jelly Reader";
@@ -18,7 +18,7 @@ export component AppWindow inherits Window {
     min-height: 620px;
     preferred-width: 1280px;
     preferred-height: 760px;
-    background: Theme.bg_window;
+    background: Theme.p.app-bg;
     forward-focus: main_scope;
 
     in-out property <bool> has_document: false;
@@ -74,6 +74,11 @@ export component AppWindow inherits Window {
     in-out property <bool> invert_pdf: false;
     in-out property <int> sidebar_active_pane: 0;
 
+    // Tracks whether a TextInput (page jump or search box) currently owns keyboard focus
+    in-out property <bool> page_input_focused: false;
+    in-out property <bool> search_input_focused: false;
+    property <bool> is_typing: page_input_focused || (search_open && search_input_focused);
+
     callback toggle_dark_mode();
     callback set_dark_mode(bool);
     callback select_color_theme(int);
@@ -106,11 +111,15 @@ export component AppWindow inherits Window {
         pdf_canvas.reset_scroll_top();
     }
 
+    public function focus_reader() {
+        main_scope.focus();
+    }
+
     main_scope := FocusScope {
         width: parent.width;
         height: parent.height;
 
-        // Global capture phase: Ctrl+* shortcuts & F5/F9/Esc work ALWAYS even when ScrollView/Sidebar has focus!
+        // Global capture phase: Ctrl+* shortcuts, F5/F9/F3/Esc, AND Arrow Keys work reliably ALWAYS!
         capture-key-pressed(ev) => {
             if (ev.modifiers.control && (ev.text == "d" || ev.text == "D")) {
                 root.toggle_dark_mode();
@@ -131,6 +140,10 @@ export component AppWindow inherits Window {
             if (ev.modifiers.control && (ev.text == "f" || ev.text == "F")) {
                 root.sidebar_open = true;
                 root.search_open = !root.search_open;
+                if (!root.search_open) {
+                    root.search_input_focused = false;
+                    main_scope.focus();
+                }
                 return accept;
             }
             if (ev.modifiers.control && ev.text == "0") {
@@ -185,48 +198,46 @@ export component AppWindow inherits Window {
                 root.settings_open = false;
                 root.shortcuts_open = false;
                 root.properties_open = false;
+                root.page_input_focused = false;
+                root.search_input_focused = false;
+                main_scope.focus();
                 return accept;
             }
-            return reject;
-        }
 
-        // Arrow Keys & standard navigation (only when TextInput doesn't consume them)
-        key-pressed(ev) => {
-            if (ev.text == Key.UpArrow && root.has_document) {
-                pdf_canvas.scroll_by(120px);
-                return accept;
-            }
-            if (ev.text == Key.DownArrow && root.has_document) {
-                pdf_canvas.scroll_by(-120px);
-                return accept;
-            }
-            if (ev.text == Key.LeftArrow && root.has_document) {
-                root.go_to_page(root.current_page - root.pages_per_view);
-                return accept;
-            }
-            if (ev.text == Key.RightArrow && root.has_document) {
-                root.go_to_page(root.current_page + root.pages_per_view);
-                return accept;
-            }
-            if (ev.text == Key.PageDown || ev.text == "j") {
-                if (root.has_document) {
-                    root.go_to_page(root.current_page + root.pages_per_view);
+            // Navigation keys (captured BEFORE ScrollView/Buttons eat them, skipped while typing in TextInput!)
+            if (root.has_document && !root.is_typing) {
+                if (ev.text == Key.UpArrow) {
+                    pdf_canvas.scroll_by(140px);
                     return accept;
                 }
-            }
-            if (ev.text == Key.PageUp || ev.text == "k") {
-                if (root.has_document) {
+                if (ev.text == Key.DownArrow) {
+                    pdf_canvas.scroll_by(-140px);
+                    return accept;
+                }
+                if (ev.text == Key.LeftArrow) {
                     root.go_to_page(root.current_page - root.pages_per_view);
                     return accept;
                 }
-            }
-            if (ev.text == Key.Home && root.has_document) {
-                root.go_to_page(1);
-                return accept;
-            }
-            if (ev.text == Key.End && root.has_document) {
-                root.go_to_page(root.page_count);
-                return accept;
+                if (ev.text == Key.RightArrow) {
+                    root.go_to_page(root.current_page + root.pages_per_view);
+                    return accept;
+                }
+                if (ev.text == Key.PageDown || (!ev.modifiers.control && !ev.modifiers.alt && ev.text == "j")) {
+                    root.go_to_page(root.current_page + root.pages_per_view);
+                    return accept;
+                }
+                if (ev.text == Key.PageUp || (!ev.modifiers.control && !ev.modifiers.alt && ev.text == "k")) {
+                    root.go_to_page(root.current_page - root.pages_per_view);
+                    return accept;
+                }
+                if (ev.text == Key.Home) {
+                    root.go_to_page(1);
+                    return accept;
+                }
+                if (ev.text == Key.End) {
+                    root.go_to_page(root.page_count);
+                    return accept;
+                }
             }
             return reject;
         }
@@ -246,9 +257,14 @@ export component AppWindow inherits Window {
                 blue_light_popover_open: root.blue_light_popover_open;
                 view_menu_open: root.view_menu_open;
 
+                typing_changed(f) => { root.page_input_focused = f; }
+                request_focus => { main_scope.focus(); }
+
                 toggle_search => {
                     if (root.sidebar_open && root.search_open) {
                         root.search_open = false;
+                        root.search_input_focused = false;
+                        main_scope.focus();
                     } else {
                         root.sidebar_open = true;
                         root.search_open = true;
@@ -256,11 +272,14 @@ export component AppWindow inherits Window {
                 }
                 toggle_outline => {
                     root.search_open = false;
+                    root.search_input_focused = false;
                     root.sidebar_open = true;
                     root.sidebar_active_pane = 1;
+                    main_scope.focus();
                 }
                 toggle_sidebar => {
                     root.sidebar_open = !root.sidebar_open;
+                    main_scope.focus();
                 }
                 open_pdf => { root.open_pdf(); }
                 toggle_tabs_menu => {
@@ -269,7 +288,7 @@ export component AppWindow inherits Window {
                     root.view_menu_open = false;
                 }
                 go_to_page(p) => { root.go_to_page(p); }
-                toggle_dark_mode => { root.toggle_dark_mode(); }
+                toggle_dark_mode => { root.toggle_dark_mode(); main_scope.focus(); }
                 toggle_blue_light_popover => {
                     root.blue_light_popover_open = !root.blue_light_popover_open;
                     root.tabs_menu_open = false;
@@ -288,6 +307,12 @@ export component AppWindow inherits Window {
                 }
             }
 
+            // Signature 2px colored gradient header strip (0px height on Classic)
+            Rectangle {
+                height: Theme.p.accent-line-height;
+                background: Theme.p.accent-gradient;
+            }
+
             HorizontalLayout {
                 vertical-stretch: 1;
 
@@ -303,7 +328,8 @@ export component AppWindow inherits Window {
                     search_match_index: root.search_match_index;
                     search_match_count: root.search_match_count;
                     active_pane <=> root.sidebar_active_pane;
-                    page_selected(p) => { root.go_to_page(p); }
+                    typing_changed(f) => { root.search_input_focused = f; }
+                    page_selected(p) => { root.go_to_page(p); main_scope.focus(); }
                     toggle_bookmark => { root.toggle_bookmark(); }
                     run_search(q) => { root.run_search(q); }
                     toggle_match_case => { root.toggle_match_case(); }
@@ -395,20 +421,24 @@ export component AppWindow inherits Window {
             rotate_cw => {
                 root.rotate_cw();
                 root.view_menu_open = false;
+                main_scope.focus();
             }
             fit_page => {
                 root.set_zoom(0.95);
                 root.view_menu_open = false;
+                main_scope.focus();
             }
             fit_width => {
                 root.set_zoom(1.30);
                 root.view_menu_open = false;
+                main_scope.focus();
             }
             toggle_continuous => { root.toggle_continuous_scroll(); }
             set_pages_per_view(n) => { root.set_pages_per_view(n); }
             enter_presentation => {
                 root.sidebar_open = false;
                 root.view_menu_open = false;
+                main_scope.focus();
             }
             open_properties => {
                 root.view_menu_open = false;

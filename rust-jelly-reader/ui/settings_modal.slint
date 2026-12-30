@@ -1,5 +1,5 @@
 import { ScrollView } from "std-widgets.slint";
-import { Theme } from "theme.slint";
+import { Theme, ThemeId } from "theme.slint";
 import {
     IconCheck,
     IconClose,
@@ -22,9 +22,9 @@ component ThemeCard inherits Rectangle {
 
     height: 62px;
     border-radius: 10px;
-    background: selected ? Theme.accent_soft : (ta.has-hover ? Theme.bg_hover : Theme.bg_surface);
+    background: selected ? Theme.p.accent-soft : (ta.has-hover ? Theme.p.surface-hover : Theme.p.surface);
     border-width: selected ? 1.8px : 1px;
-    border-color: selected ? Theme.accent : Theme.border_subtle;
+    border-color: selected ? Theme.p.accent-ring : Theme.p.border-col;
 
     HorizontalLayout {
         padding-left: 12px;
@@ -58,8 +58,8 @@ component ThemeCard inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 spacing: 2px;
-                Text { text: title; color: Theme.text_primary; font-size: 13px; font-weight: 700; }
-                Text { text: subtitle; color: Theme.text_secondary; font-size: 11px; }
+                Text { text: title; color: Theme.p.text-primary; font-size: 13px; font-weight: 700; }
+                Text { text: subtitle; color: Theme.p.text-secondary; font-size: 11px; }
             }
         }
 
@@ -67,7 +67,7 @@ component ThemeCard inherits Rectangle {
             alignment: center;
             IconCheck {
                 size: 16px;
-                icon_color: Theme.accent_text;
+                icon_color: Theme.p.accent;
                 stroke_w: 2.5px;
             }
         }
@@ -82,12 +82,12 @@ component ThemeCard inherits Rectangle {
 component PrefRow inherits Rectangle {
     in property <string> label;
     in property <string> value_text;
-    in property <color> value_color: Theme.accent_text;
+    in property <color> value_color: Theme.p.accent;
     callback clicked();
 
     height: 36px;
     border-radius: 6px;
-    background: ta.has-hover ? Theme.bg_hover : transparent;
+    background: ta.has-hover ? Theme.p.surface-hover : transparent;
 
     HorizontalLayout {
         padding-left: 6px;
@@ -97,7 +97,7 @@ component PrefRow inherits Rectangle {
         HorizontalLayout {
             spacing: 10px;
             @children
-            Text { text: label; color: Theme.text_primary; font-size: 13px; vertical-alignment: center; }
+            Text { text: label; color: Theme.p.text-primary; font-size: 13px; vertical-alignment: center; }
         }
 
         Text { text: value_text; color: value_color; font-size: 12.5px; font-weight: 700; vertical-alignment: center; }
@@ -140,9 +140,9 @@ export component SettingsModal inherits Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: 14px;
-        background: Theme.bg_surface;
+        background: Theme.p.surface;
         border-width: 1px;
-        border-color: Theme.border_subtle;
+        border-color: Theme.p.border-col;
         drop-shadow-blur: 32px;
         drop-shadow-color: #00000060;
         drop-shadow-offset-y: 12px;
@@ -171,7 +171,7 @@ export component SettingsModal inherits Rectangle {
                         }
                         Text {
                             text: "Settings";
-                            color: Theme.text_primary;
+                            color: Theme.p.text-primary;
                             font-size: 16px;
                             font-weight: 700;
                             vertical-alignment: center;
@@ -184,15 +184,15 @@ export component SettingsModal inherits Rectangle {
                             width: 28px;
                             height: 28px;
                             border-radius: 6px;
-                            background: x_ta.has-hover ? Theme.bg_hover : transparent;
-                            IconClose { x: 6px; y: 6px; size: 16px; icon_color: Theme.text_secondary; }
+                            background: x_ta.has-hover ? Theme.p.surface-hover : transparent;
+                            IconClose { x: 6px; y: 6px; size: 16px; icon_color: Theme.p.text-secondary; }
                             x_ta := TouchArea { mouse-cursor: pointer; clicked => { root.close(); } }
                         }
                     }
                 }
             }
 
-            Rectangle { height: 1px; background: Theme.border_subtle; }
+            Rectangle { height: 1px; background: Theme.p.border-col; }
 
             ScrollView {
                 vertical-stretch: 1;
@@ -204,12 +204,12 @@ export component SettingsModal inherits Rectangle {
                     // Appearance: Light Mode | Dark Mode
                     VerticalLayout {
                         spacing: 8px;
-                        Text { text: "Appearance"; color: Theme.text_secondary; font-size: 12px; font-weight: 500; }
+                        Text { text: "Appearance"; color: Theme.p.text-secondary; font-size: 12px; font-weight: 500; }
 
                         Rectangle {
                             height: 38px;
                             border-radius: 8px;
-                            background: Theme.bg_elevated;
+                            background: Theme.p.surface-muted;
 
                             HorizontalLayout {
                                 padding: 3px;
@@ -218,24 +218,24 @@ export component SettingsModal inherits Rectangle {
                                 Rectangle {
                                     border-radius: 6px;
                                     horizontal-stretch: 1;
-                                    background: !Theme.dark_mode ? Theme.bg_surface : transparent;
+                                    background: !Theme.dark ? Theme.p.surface : transparent;
                                     HorizontalLayout {
                                         alignment: center;
                                         spacing: 7px;
-                                        VerticalLayout { alignment: center; IconSun { size: 15px; icon_color: !Theme.dark_mode ? Theme.text_primary : Theme.text_secondary; } }
-                                        Text { text: "Light Mode"; color: !Theme.dark_mode ? Theme.text_primary : Theme.text_secondary; font-size: 12.5px; font-weight: !Theme.dark_mode ? 700 : 500; vertical-alignment: center; }
+                                        VerticalLayout { alignment: center; IconSun { size: 15px; icon_color: !Theme.dark ? Theme.p.text-primary : Theme.p.text-secondary; } }
+                                        Text { text: "Light Mode"; color: !Theme.dark ? Theme.p.text-primary : Theme.p.text-secondary; font-size: 12.5px; font-weight: !Theme.dark ? 700 : 500; vertical-alignment: center; }
                                     }
                                     TouchArea { mouse-cursor: pointer; clicked => { root.set_dark_mode(false); } }
                                 }
                                 Rectangle {
                                     border-radius: 6px;
                                     horizontal-stretch: 1;
-                                    background: Theme.dark_mode ? Theme.bg_surface : transparent;
+                                    background: Theme.dark ? Theme.p.surface : transparent;
                                     HorizontalLayout {
                                         alignment: center;
                                         spacing: 7px;
-                                        VerticalLayout { alignment: center; IconMoon { size: 15px; icon_color: Theme.dark_mode ? Theme.text_primary : Theme.text_secondary; } }
-                                        Text { text: "Dark Mode"; color: Theme.dark_mode ? Theme.text_primary : Theme.text_secondary; font-size: 12.5px; font-weight: Theme.dark_mode ? 700 : 500; vertical-alignment: center; }
+                                        VerticalLayout { alignment: center; IconMoon { size: 15px; icon_color: Theme.dark ? Theme.p.text-primary : Theme.p.text-secondary; } }
+                                        Text { text: "Dark Mode"; color: Theme.dark ? Theme.p.text-primary : Theme.p.text-secondary; font-size: 12.5px; font-weight: Theme.dark ? 700 : 500; vertical-alignment: center; }
                                     }
                                     TouchArea { mouse-cursor: pointer; clicked => { root.set_dark_mode(true); } }
                                 }
@@ -248,8 +248,8 @@ export component SettingsModal inherits Rectangle {
                         spacing: 8px;
                         HorizontalLayout {
                             spacing: 6px;
-                            VerticalLayout { alignment: center; IconPalette { size: 14px; icon_color: Theme.text_secondary; } }
-                            Text { text: "Color Theme"; color: Theme.text_secondary; font-size: 12px; font-weight: 500; vertical-alignment: center; }
+                            VerticalLayout { alignment: center; IconPalette { size: 14px; icon_color: Theme.p.text-secondary; } }
+                            Text { text: "Color Theme"; color: Theme.p.text-secondary; font-size: 12px; font-weight: 500; vertical-alignment: center; }
                         }
 
                         HorizontalLayout {
@@ -258,16 +258,16 @@ export component SettingsModal inherits Rectangle {
                                 horizontal-stretch: 1;
                                 title: "Classic";
                                 subtitle: "Clean slate & blue";
-                                swatch: #3b82f6;
-                                selected: Theme.color_theme_index == 0;
+                                swatch: #2563eb;
+                                selected: Theme.active == ThemeId.classic;
                                 clicked => { root.select_color_theme(0); }
                             }
                             ThemeCard {
                                 horizontal-stretch: 1;
                                 title: "Ember";
-                                subtitle: "Orange logo palette";
+                                subtitle: "Warm orange & amber";
                                 swatch: #f97316;
-                                selected: Theme.color_theme_index == 1;
+                                selected: Theme.active == ThemeId.ember;
                                 clicked => { root.select_color_theme(1); }
                             }
                         }
@@ -278,7 +278,7 @@ export component SettingsModal inherits Rectangle {
                                 title: "Indigo";
                                 subtitle: "Electric #635bff";
                                 swatch: #635bff;
-                                selected: Theme.color_theme_index == 2;
+                                selected: Theme.active == ThemeId.indigo;
                                 clicked => { root.select_color_theme(2); }
                             }
                             ThemeCard {
@@ -286,7 +286,7 @@ export component SettingsModal inherits Rectangle {
                                 title: "Emerald";
                                 subtitle: "Calm forest green";
                                 swatch: #10b981;
-                                selected: Theme.color_theme_index == 3;
+                                selected: Theme.active == ThemeId.emerald;
                                 clicked => { root.select_color_theme(3); }
                             }
                         }
@@ -295,12 +295,12 @@ export component SettingsModal inherits Rectangle {
                     // Rendering Engine (ZPDF default, MuPDF, PDFium)
                     VerticalLayout {
                         spacing: 8px;
-                        Text { text: "Rendering Engine"; color: Theme.text_secondary; font-size: 12px; font-weight: 500; }
+                        Text { text: "Rendering Engine"; color: Theme.p.text-secondary; font-size: 12px; font-weight: 500; }
 
                         Rectangle {
                             height: 52px;
                             border-radius: 8px;
-                            background: Theme.bg_elevated;
+                            background: Theme.p.surface-muted;
 
                             HorizontalLayout {
                                 padding: 3px;
@@ -313,13 +313,13 @@ export component SettingsModal inherits Rectangle {
                                 ] : Rectangle {
                                     border-radius: 6px;
                                     horizontal-stretch: 1;
-                                    background: engine_index == idx ? Theme.bg_surface : transparent;
+                                    background: engine_index == idx ? Theme.p.surface : transparent;
 
                                     VerticalLayout {
                                         alignment: center;
                                         spacing: 1px;
-                                        Text { text: eng.name; color: engine_index == idx ? Theme.text_primary : Theme.text_secondary; font-size: 12.5px; font-weight: engine_index == idx ? 700 : 500; horizontal-alignment: center; }
-                                        Text { text: eng.sub; color: Theme.text_muted; font-size: 10.5px; horizontal-alignment: center; }
+                                        Text { text: eng.name; color: engine_index == idx ? Theme.p.text-primary : Theme.p.text-secondary; font-size: 12.5px; font-weight: engine_index == idx ? 700 : 500; horizontal-alignment: center; }
+                                        Text { text: eng.sub; color: Theme.p.text-secondary; opacity: 0.75; font-size: 10.5px; horizontal-alignment: center; }
                                     }
 
                                     TouchArea {
@@ -339,14 +339,14 @@ export component SettingsModal inherits Rectangle {
                         spacing: 8px;
                         HorizontalLayout {
                             spacing: 6px;
-                            VerticalLayout { alignment: center; IconCpu { size: 14px; icon_color: Theme.text_secondary; } }
-                            Text { text: "Memory & Performance"; color: Theme.text_secondary; font-size: 12px; font-weight: 500; vertical-alignment: center; }
+                            VerticalLayout { alignment: center; IconCpu { size: 14px; icon_color: Theme.p.text-secondary; } }
+                            Text { text: "Memory & Performance"; color: Theme.p.text-secondary; font-size: 12px; font-weight: 500; vertical-alignment: center; }
                         }
 
                         Rectangle {
                             height: 54px;
                             border-radius: 8px;
-                            background: Theme.bg_elevated;
+                            background: Theme.p.surface-muted;
 
                             HorizontalLayout {
                                 padding: 3px;
@@ -359,13 +359,13 @@ export component SettingsModal inherits Rectangle {
                                 ] : Rectangle {
                                     border-radius: 6px;
                                     horizontal-stretch: 1;
-                                    background: memory_profile_index == idx ? Theme.bg_surface : transparent;
+                                    background: memory_profile_index == idx ? Theme.p.surface : transparent;
 
                                     VerticalLayout {
                                         alignment: center;
                                         spacing: 1px;
-                                        Text { text: prof.name; color: memory_profile_index == idx ? Theme.text_primary : Theme.text_secondary; font-size: 12px; font-weight: memory_profile_index == idx ? 700 : 500; horizontal-alignment: center; }
-                                        Text { text: prof.sub; color: Theme.text_muted; font-size: 10px; horizontal-alignment: center; }
+                                        Text { text: prof.name; color: memory_profile_index == idx ? Theme.p.text-primary : Theme.p.text-secondary; font-size: 12px; font-weight: memory_profile_index == idx ? 700 : 500; horizontal-alignment: center; }
+                                        Text { text: prof.sub; color: Theme.p.text-secondary; opacity: 0.75; font-size: 10px; horizontal-alignment: center; }
                                     }
 
                                     TouchArea {
@@ -381,7 +381,8 @@ export component SettingsModal inherits Rectangle {
 
                         Text {
                             text: "Off-screen pages, thumbnails, and inactive PDF tabs are automatically unloaded from memory while keeping instant page switching active.";
-                            color: Theme.text_muted;
+                            color: Theme.p.text-secondary;
+                            opacity: 0.85;
                             font-size: 11px;
                             wrap: word-wrap;
                         }
@@ -390,14 +391,14 @@ export component SettingsModal inherits Rectangle {
                     // Reading Preferences
                     VerticalLayout {
                         spacing: 2px;
-                        Text { text: "Reading Preferences"; color: Theme.text_secondary; font-size: 12px; font-weight: 500; }
+                        Text { text: "Reading Preferences"; color: Theme.p.text-secondary; font-size: 12px; font-weight: 500; }
 
                         PrefRow {
                             label: "Continuous Scroll";
                             value_text: continuous_scroll ? "On" : "Off";
-                            value_color: Theme.accent_text;
+                            value_color: Theme.p.accent;
                             clicked => { root.toggle_continuous(); }
-                            VerticalLayout { alignment: center; IconScroll { size: 15px; icon_color: Theme.text_secondary; } }
+                            VerticalLayout { alignment: center; IconScroll { size: 15px; icon_color: Theme.p.text-secondary; } }
                         }
                         Rectangle {
                             height: 40px;
@@ -408,25 +409,25 @@ export component SettingsModal inherits Rectangle {
                                 alignment: space-between;
                                 HorizontalLayout {
                                     spacing: 10px;
-                                    VerticalLayout { alignment: center; IconDualPage { size: 15px; icon_color: Theme.text_secondary; } }
-                                    Text { text: "Page Layout"; color: Theme.text_primary; font-size: 13px; vertical-alignment: center; }
+                                    VerticalLayout { alignment: center; IconDualPage { size: 15px; icon_color: Theme.p.text-secondary; } }
+                                    Text { text: "Page Layout"; color: Theme.p.text-primary; font-size: 13px; vertical-alignment: center; }
                                 }
                                 VerticalLayout {
                                     alignment: center;
                                     Rectangle {
                                         height: 28px;
                                         border-radius: 7px;
-                                        background: Theme.bg_elevated;
+                                        background: Theme.p.surface-muted;
                                         HorizontalLayout {
                                             padding: 2px;
                                             spacing: 2px;
                                             for n in [1, 2, 3, 4] : Rectangle {
                                                 width: 44px;
                                                 border-radius: 5px;
-                                                background: pages_per_view == n ? Theme.accent : (sp_ta.has-hover ? Theme.bg_hover : transparent);
+                                                background: pages_per_view == n ? Theme.p.accent : (sp_ta.has-hover ? Theme.p.surface-hover : transparent);
                                                 Text {
                                                     text: n + "P";
-                                                    color: pages_per_view == n ? #ffffff : Theme.text_primary;
+                                                    color: pages_per_view == n ? #ffffff : Theme.p.text-primary;
                                                     font-size: 11.5px;
                                                     font-weight: 700;
                                                     horizontal-alignment: center;
@@ -445,30 +446,30 @@ export component SettingsModal inherits Rectangle {
                         PrefRow {
                             label: "Inverted PDF Colors (Night)";
                             value_text: invert_pdf ? "On" : "Off";
-                            value_color: Theme.accent_text;
+                            value_color: Theme.p.accent;
                             clicked => { root.toggle_invert_pdf(); }
-                            VerticalLayout { alignment: center; IconContrast { size: 15px; icon_color: Theme.text_secondary; } }
+                            VerticalLayout { alignment: center; IconContrast { size: 15px; icon_color: Theme.p.text-secondary; } }
                         }
                         PrefRow {
                             label: "Blue Light Filter";
                             value_text: blue_light_enabled ? (Math.round(blue_light_warmth * 100) + "%") : "Off";
-                            value_color: blue_light_enabled ? #f59e0b : Theme.text_muted;
+                            value_color: blue_light_enabled ? #f59e0b : Theme.p.text-secondary;
                             clicked => { root.open_blue_light(); }
                             VerticalLayout { alignment: center; IconEye { size: 15px; icon_color: #f59e0b; } }
                         }
                     }
 
-                    // About Section (Version 1.2.0)
+                    // About Section (Version 1.3.0)
                     VerticalLayout {
                         spacing: 8px;
-                        Text { text: "About"; color: Theme.text_secondary; font-size: 12px; font-weight: 500; }
+                        Text { text: "About"; color: Theme.p.text-secondary; font-size: 12px; font-weight: 500; }
 
                         Rectangle {
                             height: 64px;
                             border-radius: 10px;
-                            background: Theme.bg_elevated;
+                            background: Theme.p.surface-muted;
                             border-width: 1px;
-                            border-color: Theme.border_subtle;
+                            border-color: Theme.p.border-col;
 
                             HorizontalLayout {
                                 padding-left: 12px;
@@ -489,14 +490,14 @@ export component SettingsModal inherits Rectangle {
                                     VerticalLayout {
                                         alignment: center;
                                         spacing: 2px;
-                                        Text { text: "Jelly Reader"; color: Theme.text_primary; font-size: 13px; font-weight: 700; }
-                                        Text { text: "Multi-engine PDF reader • Rust & Slint"; color: Theme.text_secondary; font-size: 11px; }
+                                        Text { text: "Jelly Reader"; color: Theme.p.text-primary; font-size: 13px; font-weight: 700; }
+                                        Text { text: "Multi-engine PDF reader • Rust & Slint"; color: Theme.p.text-secondary; font-size: 11px; }
                                     }
                                 }
 
                                 Text {
-                                    text: "Version 1.2.0";
-                                    color: Theme.accent_text;
+                                    text: "Version 1.3.0";
+                                    color: Theme.p.accent;
                                     font-size: 12px;
                                     font-weight: 700;
                                     vertical-alignment: center;
@@ -507,7 +508,7 @@ export component SettingsModal inherits Rectangle {
                 }
             }
 
-            Rectangle { height: 1px; background: Theme.border_subtle; }
+            Rectangle { height: 1px; background: Theme.p.border-col; }
 
             Rectangle {
                 height: 56px;
@@ -521,7 +522,7 @@ export component SettingsModal inherits Rectangle {
                             width: 78px;
                             height: 34px;
                             border-radius: 7px;
-                            background: Theme.accent;
+                            background: Theme.p.accent;
 
                             Text {
                                 text: "Done";

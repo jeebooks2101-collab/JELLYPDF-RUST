@@ -11,9 +11,9 @@ export component TabSwitcherMenu inherits Rectangle {
     width: 348px;
     height: Math.min(360px, 56px + Math.max(1, tabs.length) * 54px);
     border-radius: 12px;
-    background: Theme.bg_surface;
+    background: Theme.p.surface;
     border-width: 1px;
-    border-color: Theme.border_subtle;
+    border-color: Theme.p.border-col;
     drop-shadow-blur: 24px;
     drop-shadow-color: #00000050;
     drop-shadow-offset-y: 8px;
@@ -33,7 +33,7 @@ export component TabSwitcherMenu inherits Rectangle {
 
             Text {
                 text: "Open PDF Tabs (" + tabs.length + ")";
-                color: Theme.text_secondary;
+                color: Theme.p.text-secondary;
                 font-size: 12px;
                 font-weight: 500;
                 vertical-alignment: center;
@@ -44,14 +44,14 @@ export component TabSwitcherMenu inherits Rectangle {
                 Rectangle {
                     height: 24px;
                     border-radius: 5px;
-                    background: open_ta.has-hover ? Theme.accent_soft : transparent;
+                    background: open_ta.has-hover ? Theme.p.accent-soft : transparent;
 
                     HorizontalLayout {
                         padding-left: 6px;
                         padding-right: 6px;
                         Text {
                             text: "+ Open PDF";
-                            color: Theme.accent_text;
+                            color: Theme.p.accent;
                             font-size: 12px;
                             font-weight: 700;
                             vertical-alignment: center;
@@ -69,7 +69,7 @@ export component TabSwitcherMenu inherits Rectangle {
         for tab in tabs : Rectangle {
             height: 50px;
             border-radius: 8px;
-            background: tab.active ? Theme.bg_elevated : (row_ta.has-hover ? Theme.bg_hover : transparent);
+            background: tab.active ? Theme.p.surface-active : (row_ta.has-hover ? Theme.p.surface-hover : transparent);
 
             row_ta := TouchArea {
                 mouse-cursor: pointer;
@@ -90,12 +90,12 @@ export component TabSwitcherMenu inherits Rectangle {
                         alignment: center;
                         if tab.active : IconCheck {
                             size: 16px;
-                            icon_color: Theme.accent_text;
+                            icon_color: Theme.p.accent;
                             stroke_w: 2.4px;
                         }
                         if !tab.active : IconFileText {
                             size: 16px;
-                            icon_color: Theme.text_secondary;
+                            icon_color: Theme.p.text-secondary;
                         }
                     }
 
@@ -106,7 +106,7 @@ export component TabSwitcherMenu inherits Rectangle {
 
                         Text {
                             text: tab.filename;
-                            color: Theme.text_primary;
+                            color: Theme.p.text-primary;
                             font-size: 12.5px;
                             font-weight: 600;
                             overflow: elide;
@@ -114,7 +114,7 @@ export component TabSwitcherMenu inherits Rectangle {
 
                         Text {
                             text: "Page " + tab.current_page + " of " + tab.page_count;
-                            color: Theme.text_secondary;
+                            color: Theme.p.text-secondary;
                             font-size: 11px;
                         }
                     }
@@ -126,9 +126,9 @@ export component TabSwitcherMenu inherits Rectangle {
                         width: 24px;
                         height: 24px;
                         border-radius: 5px;
-                        background: close_ta.has-hover ? Theme.bg_hover : transparent;
+                        background: close_ta.has-hover ? Theme.p.surface-hover : transparent;
 
-                        IconClose { x: 5px; y: 5px; size: 14px; icon_color: Theme.text_secondary; }
+                        IconClose { x: 5px; y: 5px; size: 14px; icon_color: Theme.p.text-secondary; }
 
                         close_ta := TouchArea {
                             mouse-cursor: pointer;

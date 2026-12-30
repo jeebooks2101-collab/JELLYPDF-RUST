@@ -18,7 +18,7 @@ component FilterSlider inherits Rectangle {
         height: 4px;
         width: parent.width;
         border-radius: 2px;
-        background: Theme.dark_mode ? #3f424a : #dad5cd;
+        background: Theme.dark ? #3f424a : #dad5cd;
 
         Rectangle {
             x: 0px;
@@ -79,9 +79,9 @@ export component BlueLightPopover inherits Rectangle {
     width: 288px;
     height: 252px;
     border-radius: 14px;
-    background: Theme.dark_mode ? #25262b : #f7f4ef;
+    background: Theme.dark ? #25262b : #f7f4ef;
     border-width: 1px;
-    border-color: Theme.border_subtle;
+    border-color: Theme.p.border-col;
     drop-shadow-blur: 24px;
     drop-shadow-color: #00000040;
     drop-shadow-offset-y: 8px;
@@ -111,7 +111,7 @@ export component BlueLightPopover inherits Rectangle {
                 }
                 Text {
                     text: "Blue Light Filter";
-                    color: Theme.text_primary;
+                    color: Theme.p.text-primary;
                     font-size: 13.5px;
                     font-weight: 700;
                     vertical-alignment: center;
@@ -123,7 +123,7 @@ export component BlueLightPopover inherits Rectangle {
                 height: 22px;
                 y: 1px;
                 border-radius: 11px;
-                background: enabled ? #f97316 : (Theme.dark_mode ? #454852 : #c9c3b9);
+                background: enabled ? #f97316 : (Theme.dark ? #454852 : #c9c3b9);
 
                 Rectangle {
                     x: enabled ? 18px : 2px;
@@ -145,7 +145,7 @@ export component BlueLightPopover inherits Rectangle {
         Rectangle {
             height: 32px;
             border-radius: 8px;
-            background: Theme.dark_mode ? #1b1c20 : #ebe7e0;
+            background: Theme.dark ? #1b1c20 : #ebe7e0;
 
             HorizontalLayout {
                 padding: 3px;
@@ -154,11 +154,11 @@ export component BlueLightPopover inherits Rectangle {
                 for preset[idx] in ["Off", "Soft", "Reading", "Amber", "Night"] : Rectangle {
                     border-radius: 6px;
                     horizontal-stretch: 1;
-                    background: preset_index == idx ? (Theme.dark_mode ? #34363d : #ffffff) : transparent;
+                    background: preset_index == idx ? (Theme.dark ? #34363d : #ffffff) : transparent;
 
                     Text {
                         text: preset;
-                        color: preset_index == idx ? Theme.text_primary : Theme.text_secondary;
+                        color: preset_index == idx ? Theme.p.text-primary : Theme.p.text-secondary;
                         font-size: 11px;
                         font-weight: preset_index == idx ? 700 : 500;
                         horizontal-alignment: center;
@@ -179,8 +179,8 @@ export component BlueLightPopover inherits Rectangle {
             spacing: 2px;
             HorizontalLayout {
                 alignment: space-between;
-                Text { text: "Warmth"; color: Theme.text_secondary; font-size: 12px; }
-                Text { text: Math.round(warmth * 100) + "%"; color: Theme.text_primary; font-size: 12px; font-weight: 600; }
+                Text { text: "Warmth"; color: Theme.p.text-secondary; font-size: 12px; }
+                Text { text: Math.round(warmth * 100) + "%"; color: Theme.p.text-primary; font-size: 12px; font-weight: 600; }
             }
             FilterSlider {
                 value <=> root.warmth;
@@ -197,14 +197,14 @@ export component BlueLightPopover inherits Rectangle {
             spacing: 2px;
             HorizontalLayout {
                 alignment: space-between;
-                Text { text: "Brightness"; color: Theme.text_secondary; font-size: 12px; }
-                Text { text: Math.round(brightness * 100) + "%"; color: Theme.text_primary; font-size: 12px; font-weight: 600; }
+                Text { text: "Brightness"; color: Theme.p.text-secondary; font-size: 12px; }
+                Text { text: Math.round(brightness * 100) + "%"; color: Theme.p.text-primary; font-size: 12px; font-weight: 600; }
             }
             FilterSlider {
                 value <=> root.brightness;
                 min_value: 0.5;
                 max_value: 1.0;
-                fill_color: Theme.dark_mode ? #9ca3af : #6b7280;
+                fill_color: Theme.dark ? #9ca3af : #6b7280;
                 changed(v) => { root.brightness_changed(v); }
             }
         }
@@ -226,7 +226,7 @@ export component BlueLightPopover inherits Rectangle {
                             border-radius: 4px;
                             background: tint_entire_window ? #f97316 : transparent;
                             border-width: 1.5px;
-                            border-color: tint_entire_window ? #f97316 : Theme.border_strong;
+                            border-color: tint_entire_window ? #f97316 : Theme.p.border-col;
 
                             if tint_entire_window : IconCheck {
                                 x: 2px; y: 2px; size: 12px; icon_color: #ffffff; stroke_w: 2.8px;
@@ -235,7 +235,7 @@ export component BlueLightPopover inherits Rectangle {
                     }
                     Text {
                         text: "Tint entire window";
-                        color: Theme.text_primary;
+                        color: Theme.p.text-primary;
                         font-size: 12px;
                         vertical-alignment: center;
                     }
@@ -249,18 +249,18 @@ export component BlueLightPopover inherits Rectangle {
             Rectangle {
                 height: 24px;
                 border-radius: 5px;
-                background: reset_ta.has-hover ? Theme.bg_hover : transparent;
+                background: reset_ta.has-hover ? Theme.p.surface-hover : transparent;
                 HorizontalLayout {
                     padding-left: 6px;
                     padding-right: 6px;
                     spacing: 5px;
                     VerticalLayout {
                         alignment: center;
-                        IconReset { size: 13px; icon_color: Theme.text_secondary; }
+                        IconReset { size: 13px; icon_color: Theme.p.text-secondary; }
                     }
                     Text {
                         text: "Reset";
-                        color: Theme.text_secondary;
+                        color: Theme.p.text-secondary;
                         font-size: 12px;
                         vertical-alignment: center;
                     }

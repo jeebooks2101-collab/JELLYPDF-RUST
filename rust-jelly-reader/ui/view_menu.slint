@@ -11,13 +11,13 @@ import {
 component MenuRow inherits Rectangle {
     in property <string> label;
     in property <string> right_text: "";
-    in property <color> right_color: Theme.text_secondary;
+    in property <color> right_color: Theme.p.text-secondary;
     in property <bool> right_bold: false;
     callback clicked();
 
     height: 36px;
     border-radius: 6px;
-    background: ta.has-hover ? Theme.bg_hover : transparent;
+    background: ta.has-hover ? Theme.p.surface-hover : transparent;
 
     HorizontalLayout {
         padding-left: 12px;
@@ -30,7 +30,7 @@ component MenuRow inherits Rectangle {
             @children
             Text {
                 text: label;
-                color: Theme.text_primary;
+                color: Theme.p.text-primary;
                 font-size: 13px;
                 vertical-alignment: center;
             }
@@ -53,7 +53,7 @@ component MenuRow inherits Rectangle {
 
 component Divider inherits Rectangle {
     height: 1px;
-    background: Theme.border_subtle;
+    background: Theme.p.border-col;
 }
 
 export component ViewMenu inherits Rectangle {
@@ -74,9 +74,9 @@ export component ViewMenu inherits Rectangle {
     width: 248px;
     height: 382px;
     border-radius: 12px;
-    background: Theme.bg_surface;
+    background: Theme.p.surface;
     border-width: 1px;
-    border-color: Theme.border_subtle;
+    border-color: Theme.p.border-col;
     drop-shadow-blur: 24px;
     drop-shadow-color: #00000048;
     drop-shadow-offset-y: 8px;
@@ -92,15 +92,15 @@ export component ViewMenu inherits Rectangle {
         Rectangle {
             height: 36px;
             border-radius: 6px;
-            background: rot_ta.has-hover ? Theme.bg_hover : transparent;
+            background: rot_ta.has-hover ? Theme.p.surface-hover : transparent;
             HorizontalLayout {
                 padding-left: 12px;
                 padding-right: 12px;
                 alignment: space-between;
-                Text { text: "Rotate"; color: Theme.text_secondary; font-size: 13px; vertical-alignment: center; }
+                Text { text: "Rotate"; color: Theme.p.text-secondary; font-size: 13px; vertical-alignment: center; }
                 VerticalLayout {
                     alignment: center;
-                    IconRotateCw { size: 15px; icon_color: Theme.text_primary; }
+                    IconRotateCw { size: 15px; icon_color: Theme.p.text-primary; }
                 }
             }
             rot_ta := TouchArea { mouse-cursor: pointer; clicked => { root.rotate_cw(); } }
@@ -113,8 +113,8 @@ export component ViewMenu inherits Rectangle {
                 padding-left: 12px;
                 padding-right: 12px;
                 alignment: space-between;
-                Text { text: "Zoom"; color: Theme.text_secondary; font-size: 13px; vertical-alignment: center; }
-                Text { text: zoom_percent + "%"; color: Theme.text_primary; font-size: 13px; font-weight: 700; vertical-alignment: center; }
+                Text { text: "Zoom"; color: Theme.p.text-secondary; font-size: 13px; vertical-alignment: center; }
+                Text { text: zoom_percent + "%"; color: Theme.p.text-primary; font-size: 13px; font-weight: 700; vertical-alignment: center; }
             }
         }
 
@@ -134,10 +134,10 @@ export component ViewMenu inherits Rectangle {
         MenuRow {
             label: "Continuous";
             right_text: continuous_scroll ? "On" : "Off";
-            right_color: Theme.accent_text;
+            right_color: Theme.p.accent;
             right_bold: true;
             clicked => { root.toggle_continuous(); }
-            VerticalLayout { alignment: center; IconScroll { size: 15px; icon_color: Theme.text_secondary; } }
+            VerticalLayout { alignment: center; IconScroll { size: 15px; icon_color: Theme.p.text-secondary; } }
         }
 
         // Page Layout selector: 1 / 2 (Dual) / 3 / 4 consecutive pages side-by-side
@@ -152,8 +152,8 @@ export component ViewMenu inherits Rectangle {
 
                 HorizontalLayout {
                     spacing: 10px;
-                    VerticalLayout { alignment: center; IconDualPage { size: 15px; icon_color: Theme.text_secondary; } }
-                    Text { text: "Pages"; color: Theme.text_primary; font-size: 13px; vertical-alignment: center; }
+                    VerticalLayout { alignment: center; IconDualPage { size: 15px; icon_color: Theme.p.text-secondary; } }
+                    Text { text: "Pages"; color: Theme.p.text-primary; font-size: 13px; vertical-alignment: center; }
                 }
 
                 VerticalLayout {
@@ -161,7 +161,7 @@ export component ViewMenu inherits Rectangle {
                     Rectangle {
                         height: 28px;
                         border-radius: 7px;
-                        background: Theme.bg_elevated;
+                        background: Theme.p.surface-muted;
 
                         HorizontalLayout {
                             padding: 2px;
@@ -170,11 +170,11 @@ export component ViewMenu inherits Rectangle {
                             for n in [1, 2, 3, 4] : Rectangle {
                                 width: 26px;
                                 border-radius: 5px;
-                                background: pages_per_view == n ? Theme.accent : (n_ta.has-hover ? Theme.bg_hover : transparent);
+                                background: pages_per_view == n ? Theme.p.accent : (n_ta.has-hover ? Theme.p.surface-hover : transparent);
 
                                 Text {
                                     text: "" + n;
-                                    color: pages_per_view == n ? #ffffff : Theme.text_primary;
+                                    color: pages_per_view == n ? #ffffff : Theme.p.text-primary;
                                     font-size: 11.5px;
                                     font-weight: 700;
                                     horizontal-alignment: center;
@@ -195,9 +195,9 @@ export component ViewMenu inherits Rectangle {
         MenuRow {
             label: "Presentation";
             right_text: "F5";
-            right_color: Theme.text_muted;
+            right_color: Theme.p.text-secondary;
             clicked => { root.enter_presentation(); }
-            VerticalLayout { alignment: center; IconExpand { size: 15px; icon_color: Theme.text_secondary; } }
+            VerticalLayout { alignment: center; IconExpand { size: 15px; icon_color: Theme.p.text-secondary; } }
         }
 
         Divider {}
@@ -205,12 +205,12 @@ export component ViewMenu inherits Rectangle {
         MenuRow {
             label: "Properties";
             clicked => { root.open_properties(); }
-            VerticalLayout { alignment: center; IconInfo { size: 15px; icon_color: Theme.text_secondary; } }
+            VerticalLayout { alignment: center; IconInfo { size: 15px; icon_color: Theme.p.text-secondary; } }
         }
         MenuRow {
             label: "Keyboard Shortcuts";
             clicked => { root.open_shortcuts(); }
-            VerticalLayout { alignment: center; IconKeyboard { size: 15px; icon_color: Theme.text_secondary; } }
+            VerticalLayout { alignment: center; IconKeyboard { size: 15px; icon_color: Theme.p.text-secondary; } }
         }
     }
 }

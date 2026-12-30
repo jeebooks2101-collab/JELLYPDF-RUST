@@ -11,15 +11,15 @@ component PropRow inherits Rectangle {
         y: parent.height - 1px;
         width: parent.width;
         height: 1px;
-        background: Theme.border_subtle;
+        background: Theme.p.border-col;
         opacity: 0.6;
     }
 
     HorizontalLayout {
         spacing: 12px;
         alignment: space-between;
-        Text { text: label; color: Theme.text_secondary; font-size: 12.5px; vertical-alignment: center; }
-        Text { text: value; color: Theme.text_primary; font-size: 12.5px; font-weight: 600; overflow: elide; horizontal-alignment: right; vertical-alignment: center; }
+        Text { text: label; color: Theme.p.text-secondary; font-size: 12.5px; vertical-alignment: center; }
+        Text { text: value; color: Theme.p.text-primary; font-size: 12.5px; font-weight: 600; overflow: elide; horizontal-alignment: right; vertical-alignment: center; }
     }
 }
 
@@ -45,9 +45,9 @@ export component PropertiesModal inherits Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: 14px;
-        background: Theme.bg_surface;
+        background: Theme.p.surface;
         border-width: 1px;
-        border-color: Theme.border_subtle;
+        border-color: Theme.p.border-col;
         drop-shadow-blur: 32px;
         drop-shadow-color: #00000060;
         drop-shadow-offset-y: 12px;
@@ -61,22 +61,22 @@ export component PropertiesModal inherits Rectangle {
                     padding-left: 20px;
                     padding-right: 14px;
                     alignment: space-between;
-                    Text { text: "Document Properties"; color: Theme.text_primary; font-size: 15.5px; font-weight: 700; vertical-alignment: center; }
+                    Text { text: "Document Properties"; color: Theme.p.text-primary; font-size: 15.5px; font-weight: 700; vertical-alignment: center; }
                     VerticalLayout {
                         alignment: center;
                         Rectangle {
                             width: 28px;
                             height: 28px;
                             border-radius: 6px;
-                            background: x_ta.has-hover ? Theme.bg_hover : transparent;
-                            IconClose { x: 6px; y: 6px; size: 16px; icon_color: Theme.text_secondary; }
+                            background: x_ta.has-hover ? Theme.p.surface-hover : transparent;
+                            IconClose { x: 6px; y: 6px; size: 16px; icon_color: Theme.p.text-secondary; }
                             x_ta := TouchArea { mouse-cursor: pointer; clicked => { root.close(); } }
                         }
                     }
                 }
             }
 
-            Rectangle { height: 1px; background: Theme.border_subtle; }
+            Rectangle { height: 1px; background: Theme.p.border-col; }
 
             VerticalLayout {
                 padding-left: 20px;
@@ -105,7 +105,7 @@ export component PropertiesModal inherits Rectangle {
                             width: 78px;
                             height: 34px;
                             border-radius: 7px;
-                            background: Theme.accent;
+                            background: Theme.p.accent;
                             Text { text: "Close"; color: #ffffff; font-size: 13px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
                             TouchArea { mouse-cursor: pointer; clicked => { root.close(); } }
                         }

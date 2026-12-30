@@ -1,3 +1,49 @@
+// theme.slint
+// Exact Light & Dark palettes for Classic, Ember (orange/amber), Indigo, and Emerald.
+
+export enum ThemeId {
+    classic,
+    ember,
+    indigo,
+    emerald,
+}
+
+export struct ThemePalette {
+    // Layered surfaces
+    app-bg: color,
+    header-bg: color,
+    sidebar-bg: color,
+    surface: color,
+    surface-muted: color,
+    surface-active: color,
+    surface-hover: color,
+    border-col: color,
+
+    // Accent & interactive states
+    accent: color,
+    accent-hover: color,
+    accent-soft: color,
+    accent-ring: color,
+    selection-bg: color,
+
+    // Floating action button
+    fab-bg: color,
+    fab-hover: color,
+
+    // Scrollbar thumb
+    scroll-thumb: color,
+    scroll-thumb-hover: color,
+
+    // Typography
+    ink-brand: color,
+    text-primary: color,
+    text-secondary: color,
+
+    // 2px colored header strip (0px for Classic)
+    accent-line-height: length,
+    accent-gradient: brush,
+}
+
 export struct TabItem {
     id: int,
     filename: string,
@@ -51,109 +97,256 @@ export struct PageRow {
 }
 
 export global Theme {
-    in-out property <bool> dark_mode: false;
-    // 0 = Normal/Classic (slate & blue), 1 = Ember (orange), 2 = Indigo (#635bff), 3 = Emerald (green)
-    in-out property <int> color_theme_index: 0;
+    in-out property <ThemeId> active: ThemeId.classic;
+    in-out property <bool> dark: false;
 
-    out property <color> bg_window:
-        color_theme_index == 1 ? (dark_mode ? #141016 : #fff4ed) :
-        color_theme_index == 2 ? (dark_mode ? #0e0c21 : #eef0ff) :
-        color_theme_index == 3 ? (dark_mode ? #081814 : #e9f7f1) :
-        (dark_mode ? #131418 : #f4f4f6);
+    out property <ThemePalette> classic-light: {
+        app-bg: #ebecef,
+        header-bg: #f8f8f9,
+        sidebar-bg: #f3f4f6,
+        surface: #ffffff,
+        surface-muted: #e5e7eb,
+        surface-active: #e2e5ea,
+        surface-hover: #eceef2,
+        border-col: #d8dce3,
 
-    out property <color> bg_toolbar:
-        color_theme_index == 1 ? (dark_mode ? #1b141c : #fdf0e7) :
-        color_theme_index == 2 ? (dark_mode ? #151230 : #ebe9ff) :
-        color_theme_index == 3 ? (dark_mode ? #0d211b : #e3f5ed) :
-        (dark_mode ? #1c1d22 : #f8f8f9);
+        accent: #2563eb,
+        accent-hover: #1d4ed8,
+        accent-soft: #e0ecfc,
+        accent-ring: #3b82f6,
+        selection-bg: #dbeafe,
 
-    out property <color> bg_sidebar:
-        color_theme_index == 1 ? (dark_mode ? #1e161d : #fff3eb) :
-        color_theme_index == 2 ? (dark_mode ? #171433 : #f0eeff) :
-        color_theme_index == 3 ? (dark_mode ? #0f261f : #e8f8f1) :
-        (dark_mode ? #1e1f24 : #f4f4f6);
+        fab-bg: #2e3036,
+        fab-hover: #1f2126,
 
-    out property <color> bg_canvas:
-        color_theme_index == 1 ? (dark_mode ? #0f0b10 : #f8ece3) :
-        color_theme_index == 2 ? (dark_mode ? #0a0918 : #e5e4f8) :
-        color_theme_index == 3 ? (dark_mode ? #06130f : #dff0e8) :
-        (dark_mode ? #0f1013 : #ebecef);
+        scroll-thumb: rgba(100, 106, 118, 0.35),
+        scroll-thumb-hover: rgba(71, 77, 89, 0.55),
 
-    out property <color> bg_surface:
-        color_theme_index == 1 ? (dark_mode ? #271d23 : #ffffff) :
-        color_theme_index == 2 ? (dark_mode ? #1f1c40 : #ffffff) :
-        color_theme_index == 3 ? (dark_mode ? #133027 : #ffffff) :
-        (dark_mode ? #25272d : #ffffff);
+        ink-brand: #17181c,
+        text-primary: #17181c,
+        text-secondary: #5a6070,
 
-    out property <color> bg_elevated:
-        color_theme_index == 1 ? (dark_mode ? #382524 : #fde3d2) :
-        color_theme_index == 2 ? (dark_mode ? #2b2757 : #dfddfc) :
-        color_theme_index == 3 ? (dark_mode ? #1a4034 : #cfeee1) :
-        (dark_mode ? #30323a : #e5e7eb);
+        accent-line-height: 0px,
+        accent-gradient: transparent,
+    };
 
-    out property <color> bg_hover:
-        color_theme_index == 1 ? (dark_mode ? #302022 : #fce8da) :
-        color_theme_index == 2 ? (dark_mode ? #25214d : #e3e1fd) :
-        color_theme_index == 3 ? (dark_mode ? #16372d : #d6f1e6) :
-        (dark_mode ? #2a2c33 : #eceef2);
+    out property <ThemePalette> classic-dark: {
+        app-bg: #0f1013,
+        header-bg: #1c1d22,
+        sidebar-bg: #18191e,
+        surface: #25272d,
+        surface-muted: #30323a,
+        surface-active: #2e313b,
+        surface-hover: #2a2c34,
+        border-col: #343741,
 
-    out property <color> bg_thumb_active: bg_elevated;
+        accent: #3b82f6,
+        accent-hover: #60a5fa,
+        accent-soft: #1d3152,
+        accent-ring: #60a5fa,
+        selection-bg: #1e3a5f,
 
-    out property <color> border_subtle:
-        color_theme_index == 1 ? (dark_mode ? #462b26 : #f7cfb4) :
-        color_theme_index == 2 ? (dark_mode ? #35306b : #c8c4fa) :
-        color_theme_index == 3 ? (dark_mode ? #1f4f40 : #b4e2cf) :
-        (dark_mode ? #32353e : #dcdfe6);
+        fab-bg: #32353d,
+        fab-hover: #424652,
 
-    out property <color> border_strong:
-        color_theme_index == 1 ? (dark_mode ? #66382b : #f0b189) :
-        color_theme_index == 2 ? (dark_mode ? #4a4396 : #a5a0f5) :
-        color_theme_index == 3 ? (dark_mode ? #2b6b57 : #88ceb2) :
-        (dark_mode ? #454957 : #c4c8d2);
+        scroll-thumb: rgba(156, 163, 175, 0.32),
+        scroll-thumb-hover: rgba(209, 213, 219, 0.50),
 
-    out property <color> text_primary: dark_mode ? #f4f5f7 : #17181c;
-    out property <color> text_secondary:
-        color_theme_index == 1 ? (dark_mode ? #c9a79d : #6b5248) :
-        color_theme_index == 2 ? (dark_mode ? #a8a6d6 : #4e4b7a) :
-        color_theme_index == 3 ? (dark_mode ? #8fc4b2 : #355e50) :
-        (dark_mode ? #a1a6b3 : #5e6370);
-    out property <color> text_muted:
-        color_theme_index == 1 ? (dark_mode ? #9c7b72 : #8f7468) :
-        color_theme_index == 2 ? (dark_mode ? #7d7aad : #72709e) :
-        color_theme_index == 3 ? (dark_mode ? #639684 : #588274) :
-        (dark_mode ? #767b89 : #848a98);
+        ink-brand: #f4f5f7,
+        text-primary: #f4f5f7,
+        text-secondary: #9fa5b4,
 
-    out property <color> accent:
-        color_theme_index == 1 ? #f97316 :
-        color_theme_index == 2 ? #635bff :
-        color_theme_index == 3 ? #10b981 :
-        #3b82f6;
+        accent-line-height: 0px,
+        accent-gradient: transparent,
+    };
 
-    out property <color> accent_text:
-        color_theme_index == 1 ? (dark_mode ? #fb923c : #ea580c) :
-        color_theme_index == 2 ? (dark_mode ? #8b85ff : #4f46e5) :
-        color_theme_index == 3 ? (dark_mode ? #34d399 : #059669) :
-        (dark_mode ? #60a5fa : #2563eb);
+    out property <ThemePalette> ember-light: {
+        app-bg: #f6ebe2,
+        header-bg: #fdf1e8,
+        sidebar-bg: #fff4ec,
+        surface: #ffffff,
+        surface-muted: #fce1cf,
+        surface-active: #fae0cf,
+        surface-hover: #fce9dc,
+        border-col: #f4cdb2,
 
-    out property <color> accent_soft:
-        color_theme_index == 1 ? (dark_mode ? #422014 : #ffedd5) :
-        color_theme_index == 2 ? (dark_mode ? #29245e : #e5e3ff) :
-        color_theme_index == 3 ? (dark_mode ? #123b2e : #d7f5e8) :
-        (dark_mode ? #1e3252 : #e0ecfc);
+        accent: #ea580c,
+        accent-hover: #c2410c,
+        accent-soft: #ffedd5,
+        accent-ring: #f97316,
+        selection-bg: #fed7aa,
 
-    out property <color> amber_bg: dark_mode ? #4c3d1e : #f6c96c;
-    out property <color> amber_fg: dark_mode ? #f59e0b : #92400e;
+        fab-bg: #2d2438,
+        fab-hover: #3f334f,
 
-    // Floating circular zoom buttons match all 8 attached theme screenshots exactly!
-    out property <color> float_btn_bg:
-        color_theme_index == 1 ? (dark_mode ? #ea580c : #2d2438) :
-        color_theme_index == 2 ? (dark_mode ? #5b4ee6 : #26294a) :
-        color_theme_index == 3 ? (dark_mode ? #059669 : #1c3f35) :
-        (dark_mode ? #32353d : #2e3036);
+        scroll-thumb: rgba(234, 88, 12, 0.35),
+        scroll-thumb-hover: rgba(194, 65, 12, 0.58),
 
-    out property <color> float_btn_hover:
-        color_theme_index == 1 ? (dark_mode ? #f97316 : #3f334f) :
-        color_theme_index == 2 ? (dark_mode ? #6d61f2 : #353864) :
-        color_theme_index == 3 ? (dark_mode ? #10b981 : #255245) :
-        (dark_mode ? #424652 : #1f2126);
+        ink-brand: #3b1c0e,
+        text-primary: #221611,
+        text-secondary: #6e4f42,
+
+        accent-line-height: 2px,
+        accent-gradient: @linear-gradient(90deg, #f97316 0%, #fb923c 50%, #f59e0b 100%),
+    };
+
+    out property <ThemePalette> ember-dark: {
+        app-bg: #0f0b10,
+        header-bg: #1c141c,
+        sidebar-bg: #181119,
+        surface: #261c22,
+        surface-muted: #392624,
+        surface-active: #3a2420,
+        surface-hover: #312022,
+        border-col: #4b2d26,
+
+        accent: #f97316,
+        accent-hover: #fb923c,
+        accent-soft: #432013,
+        accent-ring: #fb923c,
+        selection-bg: #4d2514,
+
+        fab-bg: #ea580c,
+        fab-hover: #f97316,
+
+        scroll-thumb: rgba(249, 115, 22, 0.38),
+        scroll-thumb-hover: rgba(251, 146, 60, 0.60),
+
+        ink-brand: #fdba74,
+        text-primary: #f9f3f0,
+        text-secondary: #c9a395,
+
+        accent-line-height: 2px,
+        accent-gradient: @linear-gradient(90deg, #ea580c 0%, #f97316 50%, #f59e0b 100%),
+    };
+
+    out property <ThemePalette> indigo-light: {
+        app-bg: #e5e4f8,
+        header-bg: #ecebff,
+        sidebar-bg: #f1f0ff,
+        surface: #ffffff,
+        surface-muted: #dfddfc,
+        surface-active: #dddafb,
+        surface-hover: #e5e3fd,
+        border-col: #c7c3f8,
+
+        accent: #635bff,
+        accent-hover: #4f46e5,
+        accent-soft: #e6e4ff,
+        accent-ring: #635bff,
+        selection-bg: #d9d6ff,
+
+        fab-bg: #26294a,
+        fab-hover: #353864,
+
+        scroll-thumb: rgba(99, 91, 255, 0.35),
+        scroll-thumb-hover: rgba(79, 70, 229, 0.58),
+
+        ink-brand: #1f1b52,
+        text-primary: #181633,
+        text-secondary: #4e4b7a,
+
+        accent-line-height: 2px,
+        accent-gradient: @linear-gradient(90deg, #635bff 0%, #818cf8 50%, #a855f7 100%),
+    };
+
+    out property <ThemePalette> indigo-dark: {
+        app-bg: #0a0918,
+        header-bg: #151230,
+        sidebar-bg: #121029,
+        surface: #1f1c40,
+        surface-muted: #2c2758,
+        surface-active: #2a2555,
+        surface-hover: #25204d,
+        border-col: #393372,
+
+        accent: #7c75ff,
+        accent-hover: #9690ff,
+        accent-soft: #27225c,
+        accent-ring: #8b85ff,
+        selection-bg: #312c70,
+
+        fab-bg: #5b4ee6,
+        fab-hover: #6d61f2,
+
+        scroll-thumb: rgba(124, 117, 255, 0.38),
+        scroll-thumb-hover: rgba(150, 144, 255, 0.60),
+
+        ink-brand: #c4c0ff,
+        text-primary: #f2f1ff,
+        text-secondary: #a8a5d8,
+
+        accent-line-height: 2px,
+        accent-gradient: @linear-gradient(90deg, #635bff 0%, #8b85ff 50%, #c084fc 100%),
+    };
+
+    out property <ThemePalette> emerald-light: {
+        app-bg: #dff0e8,
+        header-bg: #e5f6ee,
+        sidebar-bg: #eaf9f2,
+        surface: #ffffff,
+        surface-muted: #ceeee0,
+        surface-active: #caeadd,
+        surface-hover: #d8f2e7,
+        border-col: #b0e0cb,
+
+        accent: #059669,
+        accent-hover: #047857,
+        accent-soft: #d7f5e8,
+        accent-ring: #10b981,
+        selection-bg: #bbf0d9,
+
+        fab-bg: #1c3f35,
+        fab-hover: #255245,
+
+        scroll-thumb: rgba(5, 150, 105, 0.35),
+        scroll-thumb-hover: rgba(4, 120, 87, 0.58),
+
+        ink-brand: #0a3629,
+        text-primary: #0f241d,
+        text-secondary: #335e4f,
+
+        accent-line-height: 2px,
+        accent-gradient: @linear-gradient(90deg, #059669 0%, #10b981 50%, #14b8a6 100%),
+    };
+
+    out property <ThemePalette> emerald-dark: {
+        app-bg: #06130f,
+        header-bg: #0d211b,
+        sidebar-bg: #0b1c17,
+        surface: #133027,
+        surface-muted: #1b4236,
+        surface-active: #1a3f33,
+        surface-hover: #16372d,
+        border-col: #225444,
+
+        accent: #10b981,
+        accent-hover: #34d399,
+        accent-soft: #103b2e,
+        accent-ring: #34d399,
+        selection-bg: #144d3b,
+
+        fab-bg: #059669,
+        fab-hover: #10b981,
+
+        scroll-thumb: rgba(16, 185, 129, 0.38),
+        scroll-thumb-hover: rgba(52, 211, 153, 0.60),
+
+        ink-brand: #6ee7b7,
+        text-primary: #edf8f3,
+        text-secondary: #8dc4b1,
+
+        accent-line-height: 2px,
+        accent-gradient: @linear-gradient(90deg, #059669 0%, #10b981 50%, #2dd4bf 100%),
+    };
+
+    out property <ThemePalette> p:
+        active == ThemeId.ember   ? (dark ? ember-dark   : ember-light) :
+        active == ThemeId.indigo  ? (dark ? indigo-dark  : indigo-light) :
+        active == ThemeId.emerald ? (dark ? emerald-dark : emerald-light) :
+                                    (dark ? classic-dark : classic-light);
+
+    // Semantic amber token for the Blue Light Filter toolbar button
+    out property <color> amber-bg: dark ? #4c3d1e : #f6c96c;
+    out property <color> amber-fg: dark ? #f59e0b : #92400e;
 }

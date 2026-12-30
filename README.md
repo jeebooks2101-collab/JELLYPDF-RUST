@@ -1,4 +1,4 @@
-# Jelly Reader v1.2.0
+# Jelly Reader v1.3.0
 
 Native multi-engine PDF reader built in **Rust** and **Slint** for **Windows 11**, featuring **ZPDF** as the default rendering engine (alongside **MuPDF** and **PDFium**), LRU page/thumbnail caching, Light & Dark themes, Blue Light Filter, and multi-tab PDF switching.
 
