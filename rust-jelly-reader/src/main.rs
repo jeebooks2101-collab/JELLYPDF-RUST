@@ -576,7 +576,8 @@ fn main() -> Result<(), slint::PlatformError> {
         window.on_go_to_page(move |page| {
             if let Some(w) = ui.upgrade() {
                 let mut s = st.borrow_mut();
-                if let Some(tab) = s.tabs.get_mut(s.active_tab_index) {
+                let active_idx = s.active_tab_index;
+                if let Some(tab) = s.tabs.get_mut(active_idx) {
                     let target = (page.max(1) as usize).min(tab.page_count.max(1));
                     tab.current_page = target;
                 }
@@ -594,7 +595,8 @@ fn main() -> Result<(), slint::PlatformError> {
         window.on_adjust_zoom(move |delta| {
             if let Some(w) = ui.upgrade() {
                 let mut s = st.borrow_mut();
-                if let Some(tab) = s.tabs.get_mut(s.active_tab_index) {
+                let active_idx = s.active_tab_index;
+                if let Some(tab) = s.tabs.get_mut(active_idx) {
                     tab.zoom = (tab.zoom + delta).clamp(0.4, 3.0);
                 }
                 sync_all(&w, &mut s);
@@ -607,7 +609,8 @@ fn main() -> Result<(), slint::PlatformError> {
         window.on_set_zoom(move |zoom| {
             if let Some(w) = ui.upgrade() {
                 let mut s = st.borrow_mut();
-                if let Some(tab) = s.tabs.get_mut(s.active_tab_index) {
+                let active_idx = s.active_tab_index;
+                if let Some(tab) = s.tabs.get_mut(active_idx) {
                     tab.zoom = zoom.clamp(0.4, 3.0);
                 }
                 sync_all(&w, &mut s);
@@ -620,7 +623,8 @@ fn main() -> Result<(), slint::PlatformError> {
         window.on_rotate_cw(move || {
             if let Some(w) = ui.upgrade() {
                 let mut s = st.borrow_mut();
-                if let Some(tab) = s.tabs.get_mut(s.active_tab_index) {
+                let active_idx = s.active_tab_index;
+                if let Some(tab) = s.tabs.get_mut(active_idx) {
                     tab.rotation_deg = (tab.rotation_deg + 90) % 360;
                 }
                 sync_all(&w, &mut s);
@@ -635,7 +639,8 @@ fn main() -> Result<(), slint::PlatformError> {
         window.on_toggle_bookmark(move || {
             if let Some(w) = ui.upgrade() {
                 let mut s = st.borrow_mut();
-                if let Some(tab) = s.tabs.get_mut(s.active_tab_index) {
+                let active_idx = s.active_tab_index;
+                if let Some(tab) = s.tabs.get_mut(active_idx) {
                     let p = tab.current_page;
                     if let Some(idx) = tab.bookmarks.iter().position(|&b| b == p) {
                         tab.bookmarks.remove(idx);

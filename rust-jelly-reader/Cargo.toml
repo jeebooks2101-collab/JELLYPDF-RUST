@@ -1,6 +1,6 @@
 [package]
 name = "jelly-reader"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 authors = ["Jelly Reader"]
 description = "Jelly Reader — multi-engine PDF reader built purely in Rust and Slint"
@@ -15,7 +15,6 @@ engine-pdfium = []
 [dependencies]
 slint = "1.9"
 lru = "0.12"
-parking_lot = "0.12"
 pdfium-render = "0.8"
 rfd = "0.15"
 serde = { version = "1.0", features = ["derive"] }
