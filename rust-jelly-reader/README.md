@@ -21,7 +21,7 @@ This project is pre-configured for automated **Windows 11 (`x86_64-pc-windows-ms
 3. Download either artifact when the job finishes:
    - **`JellyReader-Portable-Windows11-x64`** → standalone `jelly-reader.exe` with the embedded purple Jelly Reader icon
    - **`JellyReader-Installer-Windows11-x64`** → Inno Setup installer `JellyReader-Setup-x64.exe` (Start Menu shortcut, optional Desktop shortcut & `.pdf` file association)
-4. Push a version tag (e.g. `git tag v1.1.0 && git push --tags`) to automatically publish both files to **GitHub Releases**.
+4. Push a version tag (e.g. `git tag v1.2.0 && git push --tags`) to automatically publish both files to **GitHub Releases**.
 
 ## Local Build (Windows 11 / Linux / macOS)
 ```bash

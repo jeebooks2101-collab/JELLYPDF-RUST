@@ -23,8 +23,31 @@ export struct BookmarkRow {
 }
 
 export struct SearchRow {
+    index: int,
     page: int,
     snippet: string,
+    active: bool,
+}
+
+// Flat fixed 4-slot row supporting Continuous Scroll + 1/2/3/4-page side-by-side layouts
+export struct PageRow {
+    count: int,
+    p1_num: int,
+    p1_img: image,
+    p1_w: int,
+    p1_h: int,
+    p2_num: int,
+    p2_img: image,
+    p2_w: int,
+    p2_h: int,
+    p3_num: int,
+    p3_img: image,
+    p3_w: int,
+    p3_h: int,
+    p4_num: int,
+    p4_img: image,
+    p4_w: int,
+    p4_h: int,
 }
 
 export global Theme {

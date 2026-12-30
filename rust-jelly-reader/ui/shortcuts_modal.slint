@@ -69,16 +69,18 @@ export component ShortcutsModal inherits Rectangle {
 
                     for row in [
                         { label: "Open PDF file", keys: "Ctrl + O" },
-                        { label: "Find text in document", keys: "Ctrl + F" },
+                        { label: "Find all words in PDF", keys: "Ctrl + F" },
+                        { label: "Next / Previous search match", keys: "F3 / Shift + F3" },
                         { label: "Toggle left sidebar", keys: "F9" },
                         { label: "Blue Light Filter", keys: "Ctrl + B" },
                         { label: "Night / Inverted colors", keys: "Ctrl + I" },
                         { label: "Presentation mode", keys: "F5" },
-                        { label: "Zoom in / out", keys: "Ctrl + + / -" },
+                        { label: "Zoom in / out", keys: "Ctrl + + / - / Scroll" },
                         { label: "Reset zoom (100%)", keys: "Ctrl + 0" },
                         { label: "Fit to width", keys: "Ctrl + W" },
                         { label: "Rotate clockwise", keys: "Ctrl + Right" },
-                        { label: "Next / Previous page", keys: "J / K or PgDn / PgUp" },
+                        { label: "Scroll up / down", keys: "Up / Down Arrow" },
+                        { label: "Prev / Next page", keys: "Left / Right Arrow" },
                         { label: "First / Last page", keys: "Home / End" },
                         { label: "Toggle dark chrome", keys: "Ctrl + D" },
                     ] : Rectangle {

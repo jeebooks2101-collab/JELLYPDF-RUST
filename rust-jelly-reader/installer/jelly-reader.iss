@@ -1,5 +1,5 @@
 #define MyAppName "Jelly Reader"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.2.0"
 #define MyAppPublisher "Jelly Reader"
 #define MyAppExeName "jelly-reader.exe"
 
@@ -35,6 +35,7 @@ Source: "..\target\release\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignorevers
 Source: "..\target\release\pdfium.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\assets\jelly_reader.ico"; DestDir: "{app}\assets"; Flags: ignoreversion
 Source: "..\assets\jelly_reader_logo.png"; DestDir: "{app}\assets"; Flags: ignoreversion
+Source: "..\assets\jelly_reader_home.png"; DestDir: "{app}\assets"; Flags: ignoreversion
 Source: "..\assets\jelly_reader_pdf.ico"; DestDir: "{app}\assets"; Flags: ignoreversion
 Source: "..\assets\jelly_reader_pdf.png"; DestDir: "{app}\assets"; Flags: ignoreversion
 

@@ -1,5 +1,5 @@
 import { ScrollView } from "std-widgets.slint";
-import { Theme } from "theme.slint";
+import { PageRow, Theme } from "theme.slint";
 import { IconFolderOpen, IconMaximize, IconMinus, IconPlus } from "icons.slint";
 
 component FloatCircleBtn inherits Rectangle {
@@ -21,15 +21,74 @@ component FloatCircleBtn inherits Rectangle {
     }
 }
 
+component PageCard inherits Rectangle {
+    in property <image> img;
+    in property <int> img_w: 680;
+    in property <int> img_h: 880;
+    in property <length> card_width: 680px;
+    in property <int> page_num: 1;
+    in property <bool> show_badge: false;
+    in property <bool> blue_light_enabled: false;
+    in property <float> blue_light_warmth: 0.20;
+    in property <bool> tint_entire_window: true;
+
+    width: card_width;
+    height: card_width * (img_h * 1.0 / Math.max(1, img_w));
+    background: #ffffff;
+    border-radius: 2px;
+    drop-shadow-blur: 16px;
+    drop-shadow-color: #0000002c;
+    drop-shadow-offset-y: 4px;
+
+    Image {
+        width: parent.width;
+        height: parent.height;
+        source: img;
+        image-fit: contain;
+    }
+
+    // Canvas-only blue light tint
+    if blue_light_enabled && !tint_entire_window : Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: #ff9a2e;
+        opacity: blue_light_warmth * 0.24;
+    }
+
+    // Subtle page number pill when viewing multiple pages side-by-side or continuous
+    if show_badge : Rectangle {
+        x: parent.width - self.width - 8px;
+        y: parent.height - self.height - 8px;
+        height: 20px;
+        border-radius: 10px;
+        background: #00000080;
+
+        HorizontalLayout {
+            padding-left: 7px;
+            padding-right: 7px;
+            Text {
+                text: "" + page_num;
+                color: #ffffff;
+                font-size: 10.5px;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
 export component PdfCanvas inherits Rectangle {
     in property <bool> has_document: false;
-    in property <image> page_image;
-    in property <int> page_image_width: 760;
-    in property <int> page_image_height: 980;
-    in property <image> page_image_second;
-    in property <bool> has_second_page: false;
+    in property <[PageRow]> page_rows: [];
+    in property <int> active_row_index: 0;
+    in property <int> page_image_width: 680;
+    in property <int> page_image_height: 880;
+    in property <int> window_start_page: 1;
+    in property <int> window_end_page: 1;
+    in property <int> page_count: 1;
     in property <int> zoom_percent: 100;
-    in property <bool> dual_page: false;
+    in property <int> pages_per_view: 1;
+    in property <bool> continuous_scroll: true;
     in property <bool> blue_light_enabled: false;
     in property <float> blue_light_warmth: 0.20;
     in property <bool> tint_entire_window: true;
@@ -39,89 +98,201 @@ export component PdfCanvas inherits Rectangle {
     callback zoom_in();
     callback zoom_out();
     callback fit_view();
+    callback go_to_page(int);
+    callback request_focus();
 
-    // Instant reset to top of page (NO animation!)
+    // Base page card width adapts cleanly for 1, 2, 3, or 4 pages side-by-side
+    property <length> base_card_w:
+        pages_per_view == 2 ? 460px :
+        pages_per_view == 3 ? 320px :
+        pages_per_view == 4 ? 245px :
+        680px;
+    property <length> card_width: base_card_w * (zoom_percent / 100.0);
+    property <length> row_height_est: card_width * (page_image_height * 1.0 / Math.max(1, page_image_width));
+    property <length> top_banner_offset: (continuous_scroll && window_start_page > 1) ? 46px : 0px;
+
+    // Instant jump straight to the active row (NO animation!)
     public function reset_scroll_top() {
-        scroll.content-y = 0px;
+        if (active_row_index <= 0) {
+            scroll.content-y = 0px;
+        } else {
+            scroll.content-y = -(top_banner_offset + active_row_index * (row_height_est + 18px));
+        }
+    }
+
+    // Smooth Up/Down arrow key vertical scroll clamped cleanly inside the viewport
+    public function scroll_by(delta: length) {
+        scroll.content-y = Math.max(
+            -Math.max(0px, vl.preferred-height - scroll.visible-height),
+            Math.min(0px, scroll.content-y + delta)
+        );
     }
 
     background: Theme.bg_canvas;
 
-    // Real rendered PDF page(s) — unconditionally declared so reset_scroll_top() compiles in Slint 1.9!
+    // Real rendered PDF page rows — Continuous Scroll + 1/2/3/4 side-by-side + Ctrl+Wheel Zoom!
     scroll := ScrollView {
         visible: has_document;
         width: parent.width;
         height: parent.height;
 
-        VerticalLayout {
-            padding: 20px;
-            alignment: start;
+        Rectangle {
+            width: Math.max(scroll.visible-width, vl.preferred-width);
+            height: Math.max(scroll.visible-height, vl.preferred-height);
+            background: transparent;
 
-            HorizontalLayout {
-                alignment: center;
-                spacing: 18px;
-
-                // Primary page bitmap (exact aspect ratio scaled strictly by zoom_percent)
-                Rectangle {
-                    width: 680px * (zoom_percent / 100.0);
-                    height: 680px * (zoom_percent / 100.0) * (page_image_height * 1.0 / Math.max(1, page_image_width));
-                    background: #ffffff;
-                    border-radius: 2px;
-                    drop-shadow-blur: 18px;
-                    drop-shadow-color: #0000002e;
-                    drop-shadow-offset-y: 4px;
-
-                    Image {
-                        width: parent.width;
-                        height: parent.height;
-                        source: root.page_image;
-                        image-fit: contain;
+            // Scroll wheel interceptor INSIDE ScrollView: Ctrl+Wheel zooms smoothly; normal wheel rejects & scrolls!
+            TouchArea {
+                width: parent.width;
+                height: parent.height;
+                clicked => { root.request_focus(); }
+                scroll-event(ev) => {
+                    if (ev.modifiers.control) {
+                        if (ev.delta-y > 0px) {
+                            root.zoom_in();
+                        } else if (ev.delta-y < 0px) {
+                            root.zoom_out();
+                        }
+                        return accept;
                     }
+                    return reject;
+                }
+            }
 
-                    // Canvas-only blue light tint
-                    if blue_light_enabled && !tint_entire_window : Rectangle {
-                        width: parent.width;
-                        height: parent.height;
-                        background: #ff9a2e;
-                        opacity: blue_light_warmth * 0.24;
+            vl := VerticalLayout {
+                width: parent.width;
+                padding: 20px;
+                spacing: 18px;
+                alignment: start;
+
+                // Load previous window button for huge PDFs when Continuous Scroll is ON
+                if continuous_scroll && window_start_page > 1 : HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        height: 30px;
+                        border-radius: 15px;
+                        background: prev_ta.has-hover ? Theme.bg_elevated : Theme.bg_surface;
+                        border-width: 1px;
+                        border-color: Theme.border_subtle;
+
+                        HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 14px;
+                            Text {
+                                text: "↑  Load earlier pages (before page " + window_start_page + ")";
+                                color: Theme.text_primary;
+                                font-size: 12px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        prev_ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.go_to_page(Math.max(1, window_start_page - pages_per_view * 2)); }
+                        }
                     }
                 }
 
-                // Secondary page when Dual Page mode is ON
-                if dual_page && has_second_page : Rectangle {
-                    width: 680px * (zoom_percent / 100.0);
-                    height: 680px * (zoom_percent / 100.0) * (page_image_height * 1.0 / Math.max(1, page_image_width));
-                    background: #ffffff;
-                    border-radius: 2px;
-                    drop-shadow-blur: 18px;
-                    drop-shadow-color: #0000002e;
-                    drop-shadow-offset-y: 4px;
+                for row in page_rows : HorizontalLayout {
+                    alignment: center;
+                    spacing: pages_per_view >= 3 ? 12px : 16px;
 
-                    Image {
-                        width: parent.width;
-                        height: parent.height;
-                        source: root.page_image_second;
-                        image-fit: contain;
+                    if row.count >= 1 : PageCard {
+                        img: row.p1_img;
+                        img_w: row.p1_w;
+                        img_h: row.p1_h;
+                        card_width: root.card_width;
+                        page_num: row.p1_num;
+                        show_badge: continuous_scroll || pages_per_view > 1;
+                        blue_light_enabled: root.blue_light_enabled;
+                        blue_light_warmth: root.blue_light_warmth;
+                        tint_entire_window: root.tint_entire_window;
+                    }
+
+                    if row.count >= 2 : PageCard {
+                        img: row.p2_img;
+                        img_w: row.p2_w;
+                        img_h: row.p2_h;
+                        card_width: root.card_width;
+                        page_num: row.p2_num;
+                        show_badge: true;
+                        blue_light_enabled: root.blue_light_enabled;
+                        blue_light_warmth: root.blue_light_warmth;
+                        tint_entire_window: root.tint_entire_window;
+                    }
+
+                    if row.count >= 3 : PageCard {
+                        img: row.p3_img;
+                        img_w: row.p3_w;
+                        img_h: row.p3_h;
+                        card_width: root.card_width;
+                        page_num: row.p3_num;
+                        show_badge: true;
+                        blue_light_enabled: root.blue_light_enabled;
+                        blue_light_warmth: root.blue_light_warmth;
+                        tint_entire_window: root.tint_entire_window;
+                    }
+
+                    if row.count >= 4 : PageCard {
+                        img: row.p4_img;
+                        img_w: row.p4_w;
+                        img_h: row.p4_h;
+                        card_width: root.card_width;
+                        page_num: row.p4_num;
+                        show_badge: true;
+                        blue_light_enabled: root.blue_light_enabled;
+                        blue_light_warmth: root.blue_light_warmth;
+                        tint_entire_window: root.tint_entire_window;
+                    }
+                }
+
+                // Load next window button for huge PDFs when Continuous Scroll is ON
+                if continuous_scroll && window_end_page < page_count : HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        height: 30px;
+                        border-radius: 15px;
+                        background: next_ta.has-hover ? Theme.bg_elevated : Theme.bg_surface;
+                        border-width: 1px;
+                        border-color: Theme.border_subtle;
+
+                        HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 14px;
+                            Text {
+                                text: "↓  Load next pages (after page " + window_end_page + ")";
+                                color: Theme.text_primary;
+                                font-size: 12px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        next_ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.go_to_page(Math.min(page_count, window_end_page + 1)); }
+                        }
                     }
                 }
             }
         }
     }
 
-    // Clean Home Screen when NO PDF is open: Jelly PDF Icon + "Open a PDF" button ONLY
+    // Clean Home Screen when NO PDF is open: Happy Purple Jelly PDF Logo + "Open a PDF" button ONLY
     if !has_document : VerticalLayout {
         width: parent.width;
         height: parent.height;
         alignment: center;
-        spacing: 20px;
+        spacing: 22px;
 
         HorizontalLayout {
             alignment: center;
 
             Image {
-                source: @image-url("../assets/jelly_reader_pdf.png");
-                width: 148px;
-                height: 148px;
+                source: @image-url("../assets/jelly_reader_home.png");
+                width: 190px;
+                height: 190px;
                 image-fit: contain;
             }
         }
@@ -176,7 +347,7 @@ export component PdfCanvas inherits Rectangle {
         }
     }
 
-    // Floating Bottom-Right Vertically Stacked Circular Controls (themed to match all 8 screenshots!)
+    // Floating Bottom-Right Vertically Stacked Circular Controls
     if has_document : VerticalLayout {
         x: parent.width - 58px;
         y: parent.height - 156px;

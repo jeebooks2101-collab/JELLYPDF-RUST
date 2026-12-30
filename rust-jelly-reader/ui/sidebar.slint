@@ -2,6 +2,8 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, ThumbItem, OutlineRow, BookmarkRow, SearchRow } from "theme.slint";
 import {
     IconBookmark,
+    IconChevronDown,
+    IconChevronUp,
     IconComment,
     IconGrid,
     IconMenu,
@@ -36,6 +38,8 @@ export component Sidebar inherits Rectangle {
     in property <[OutlineRow]> outline_items: [];
     in property <[BookmarkRow]> bookmark_items: [];
     in property <[SearchRow]> search_results: [];
+    in property <int> search_match_index: -1;
+    in property <int> search_match_count: 0;
     // 0=Thumbnails, 1=Outline, 2=Comments, 3=Bookmarks, 4=Attachments
     in-out property <int> active_pane: 0;
 
@@ -43,6 +47,9 @@ export component Sidebar inherits Rectangle {
     callback toggle_bookmark();
     callback run_search(string);
     callback toggle_match_case();
+    callback search_next();
+    callback search_prev();
+    callback select_search_hit(int);
 
     width: 224px;
     background: Theme.bg_sidebar;
@@ -103,7 +110,13 @@ export component Sidebar inherits Rectangle {
                             vertical-alignment: center;
                             single-line: true;
                             edited => { root.run_search(self.text); }
-                            accepted => { root.run_search(self.text); }
+                            accepted => {
+                                if (root.search_match_count > 0) {
+                                    root.search_next();
+                                } else {
+                                    root.run_search(self.text);
+                                }
+                            }
                         }
                     }
                 }
@@ -135,6 +148,64 @@ export component Sidebar inherits Rectangle {
                 TouchArea {
                     mouse-cursor: pointer;
                     clicked => { root.toggle_match_case(); }
+                }
+            }
+
+            // Match X of Y bar with Previous / Next consecutive match navigation
+            if search_match_count > 0 : Rectangle {
+                height: 34px;
+                border-radius: 8px;
+                background: Theme.accent_soft;
+                border-width: 1px;
+                border-color: Theme.accent;
+
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 6px;
+                    spacing: 4px;
+                    alignment: space-between;
+
+                    Text {
+                        text: (search_match_index + 1) + " of " + search_match_count;
+                        color: Theme.accent_text;
+                        font-size: 12px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 3px;
+
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 24px;
+                                height: 24px;
+                                border-radius: 5px;
+                                background: sprev_ta.has-hover ? Theme.bg_surface : transparent;
+                                IconChevronUp { x: 5px; y: 5px; size: 14px; icon_color: Theme.accent_text; stroke_w: 2.2px; }
+                                sprev_ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.search_prev(); }
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 24px;
+                                height: 24px;
+                                border-radius: 5px;
+                                background: snext_ta.has-hover ? Theme.bg_surface : transparent;
+                                IconChevronDown { x: 5px; y: 5px; size: 14px; icon_color: Theme.accent_text; stroke_w: 2.2px; }
+                                snext_ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.search_next(); }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -174,18 +245,27 @@ export component Sidebar inherits Rectangle {
 
                     for hit in search_results : Rectangle {
                         border-radius: 8px;
-                        background: hit_ta.has-hover ? Theme.bg_hover : Theme.bg_surface;
-                        border-width: 1px;
-                        border-color: Theme.border_subtle;
+                        background: hit.active ? Theme.accent_soft : (hit_ta.has-hover ? Theme.bg_hover : Theme.bg_surface);
+                        border-width: hit.active ? 1.5px : 1px;
+                        border-color: hit.active ? Theme.accent : Theme.border_subtle;
 
                         VerticalLayout {
                             padding: 9px;
                             spacing: 3px;
-                            Text {
-                                text: "Page " + hit.page;
-                                color: Theme.accent_text;
-                                font-size: 11px;
-                                font-weight: 700;
+                            HorizontalLayout {
+                                alignment: space-between;
+                                Text {
+                                    text: "#" + (hit.index + 1) + " • Page " + hit.page;
+                                    color: Theme.accent_text;
+                                    font-size: 11px;
+                                    font-weight: 700;
+                                }
+                                if hit.active : Text {
+                                    text: "Active";
+                                    color: Theme.accent_text;
+                                    font-size: 10px;
+                                    font-weight: 700;
+                                }
                             }
                             Text {
                                 text: hit.snippet;
@@ -197,7 +277,7 @@ export component Sidebar inherits Rectangle {
 
                         hit_ta := TouchArea {
                             mouse-cursor: pointer;
-                            clicked => { root.page_selected(hit.page); }
+                            clicked => { root.select_search_hit(hit.index); }
                         }
                     }
                 }

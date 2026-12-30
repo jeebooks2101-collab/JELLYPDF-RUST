@@ -7,7 +7,8 @@ mod models;
 use cache::{PageCache, PageCacheKey, ThumbCacheKey};
 use engine::{init_pdfium, RealPdfDocument, RenderedPage};
 use models::{
-    AppPreferences, BlueLightPreset, ColorTheme, DocumentTab, EngineKind, MemoryProfile, ThemeMode,
+    AppPreferences, BlueLightPreset, ColorTheme, DocumentTab, EngineKind, MemoryProfile, SearchHit,
+    ThemeMode,
 };
 use pdfium_render::prelude::Pdfium;
 use slint::{Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
@@ -29,6 +30,8 @@ struct AppState {
     next_tab_id: u64,
     search_query: String,
     search_match_case: bool,
+    search_hits: Vec<SearchHit>,
+    search_active_index: usize,
 }
 
 impl AppState {
@@ -50,6 +53,8 @@ impl AppState {
             next_tab_id: 1,
             search_query: String::new(),
             search_match_case: false,
+            search_hits: Vec::new(),
+            search_active_index: 0,
         }
     }
 
@@ -109,7 +114,12 @@ impl AppState {
         self.cache.set_profile(profile);
     }
 
-    fn render_cached_page(&mut self, tab_id: u64, page_1based: usize) -> Option<Image> {
+    fn render_cached_page(
+        &mut self,
+        tab_id: u64,
+        page_1based: usize,
+        pages_per_view: usize,
+    ) -> Option<Image> {
         let tab = self.tabs.iter().find(|t| t.id == tab_id)?;
         let doc = self.docs.get(&tab_id)?;
         let page_index_0 = page_1based.saturating_sub(1);
@@ -117,8 +127,14 @@ impl AppState {
             return None;
         }
 
-        let base_width = 760.0 * tab.zoom.clamp(0.4, 3.0) * self.prefs.memory_profile.dpr_scale();
-        let target_w = (base_width.round() as i32).clamp(320, 2800);
+        let ppv_base = match pages_per_view {
+            2 => 520.0,
+            3 => 380.0,
+            4 => 300.0,
+            _ => 760.0,
+        };
+        let base_width = ppv_base * tab.zoom.clamp(0.4, 3.0) * self.prefs.memory_profile.dpr_scale();
+        let target_w = (base_width.round() as i32).clamp(220, 2600);
         let bucket = (target_w / 32) as u16;
 
         let key = PageCacheKey {
@@ -135,7 +151,12 @@ impl AppState {
         }
 
         let rendered = doc
-            .render_page(page_index_0, target_w, tab.rotation_deg, self.prefs.invert_pdf_colors)
+            .render_page(
+                page_index_0,
+                target_w,
+                tab.rotation_deg,
+                self.prefs.invert_pdf_colors,
+            )
             .ok()?;
         let arc = self.cache.insert_page(key, rendered);
         Some(to_slint_image(&arc))
@@ -183,8 +204,10 @@ fn sync_all(window: &AppWindow, state: &mut AppState) {
         MemoryProfile::Balanced => 1,
         MemoryProfile::Sharp => 2,
     });
-    window.set_continuous_scroll(state.prefs.continuous_scroll);
-    window.set_dual_page(state.prefs.dual_page);
+    let pages_per_view = state.prefs.pages_per_view.clamp(1, 4);
+    let continuous = state.prefs.continuous_scroll;
+    window.set_continuous_scroll(continuous);
+    window.set_pages_per_view(pages_per_view as i32);
     window.set_invert_pdf(state.prefs.invert_pdf_colors);
     window.set_blue_light_enabled(state.prefs.blue_light_enabled);
     window.set_blue_light_preset_index(state.prefs.blue_light_preset.to_index());
@@ -211,9 +234,10 @@ fn sync_all(window: &AppWindow, state: &mut AppState) {
         window.set_active_filename("".into());
         window.set_current_page(1);
         window.set_page_count(0);
-        window.set_page_image(Image::default());
-        window.set_page_image_second(Image::default());
-        window.set_has_second_page(false);
+        window.set_page_rows(ModelRc::from(Rc::new(VecModel::<PageRow>::default())));
+        window.set_active_row_index(0);
+        window.set_window_start_page(1);
+        window.set_window_end_page(1);
         window.set_thumbnails(ModelRc::from(Rc::new(VecModel::<ThumbItem>::default())));
         window.set_outline_items(ModelRc::from(Rc::new(VecModel::<OutlineRow>::default())));
         window.set_bookmark_items(ModelRc::from(Rc::new(VecModel::<BookmarkRow>::default())));
@@ -232,7 +256,6 @@ fn sync_all(window: &AppWindow, state: &mut AppState) {
     let bookmarks = state.tabs[state.active_tab_index].bookmarks.clone();
     let outline = state.tabs[state.active_tab_index].outline.clone();
     let props = state.tabs[state.active_tab_index].properties.clone();
-    let dual_page = state.prefs.dual_page;
 
     window.set_active_filename(filename.into());
     window.set_current_page(current_page as i32);
@@ -249,25 +272,109 @@ fn sync_all(window: &AppWindow, state: &mut AppState) {
     window.set_prop_page_size(props.page_size.into());
     window.set_prop_file_size(props.file_size_label.into());
 
-    // Render primary page bitmap
-    if let Some(img) = state.render_cached_page(tab_id, current_page) {
-        let sz = img.size();
-        window.set_page_image_width(sz.width as i32);
-        window.set_page_image_height(sz.height as i32);
-        window.set_page_image(img);
+    // Build aligned consecutive multi-page rows (1→[1],[2]; 2→[1,2],[3,4]; 3→[1,2,3],[4,5,6]; 4→[1,2,3,4],...)
+    let active_group_start = ((current_page.saturating_sub(1)) / pages_per_view) * pages_per_view + 1;
+
+    let (win_start, rows_to_render): (usize, usize) = if continuous {
+        let (rows_before, total_rows) = match pages_per_view {
+            2 => (1usize, 6usize), // up to 12 pages
+            3 => (1usize, 4usize), // up to 12 pages
+            4 => (1usize, 3usize), // up to 12 pages
+            _ => (2usize, 10usize), // up to 10 consecutive pages
+        };
+        let back_pages = rows_before * pages_per_view;
+        let ws = active_group_start.saturating_sub(back_pages).max(1);
+        (ws, total_rows)
+    } else {
+        (active_group_start, 1)
+    };
+
+    let mut page_rows: Vec<PageRow> = Vec::with_capacity(rows_to_render);
+    let mut active_row_index: i32 = 0;
+    let mut last_page_in_window = win_start;
+    let mut ref_w = 680i32;
+    let mut ref_h = 880i32;
+
+    let mut group_start = win_start;
+    for row_idx in 0..rows_to_render {
+        if group_start > page_count {
+            break;
+        }
+        let row_end = (group_start + pages_per_view - 1).min(page_count);
+        if current_page >= group_start && current_page <= row_end {
+            active_row_index = row_idx as i32;
+        }
+
+        let mut row = PageRow {
+            count: (row_end - group_start + 1) as i32,
+            p1_num: 0,
+            p1_img: Image::default(),
+            p1_w: 680,
+            p1_h: 880,
+            p2_num: 0,
+            p2_img: Image::default(),
+            p2_w: 680,
+            p2_h: 880,
+            p3_num: 0,
+            p3_img: Image::default(),
+            p3_w: 680,
+            p3_h: 880,
+            p4_num: 0,
+            p4_img: Image::default(),
+            p4_w: 680,
+            p4_h: 880,
+        };
+
+        for slot in 0..(row.count as usize) {
+            let p_num = group_start + slot;
+            last_page_in_window = p_num;
+            if let Some(img) = state.render_cached_page(tab_id, p_num, pages_per_view) {
+                let sz = img.size();
+                let w_i = (sz.width as i32).max(1);
+                let h_i = (sz.height as i32).max(1);
+                if p_num == current_page || (row_idx == 0 && slot == 0) {
+                    ref_w = w_i;
+                    ref_h = h_i;
+                }
+                match slot {
+                    0 => {
+                        row.p1_num = p_num as i32;
+                        row.p1_w = w_i;
+                        row.p1_h = h_i;
+                        row.p1_img = img;
+                    }
+                    1 => {
+                        row.p2_num = p_num as i32;
+                        row.p2_w = w_i;
+                        row.p2_h = h_i;
+                        row.p2_img = img;
+                    }
+                    2 => {
+                        row.p3_num = p_num as i32;
+                        row.p3_w = w_i;
+                        row.p3_h = h_i;
+                        row.p3_img = img;
+                    }
+                    _ => {
+                        row.p4_num = p_num as i32;
+                        row.p4_w = w_i;
+                        row.p4_h = h_i;
+                        row.p4_img = img;
+                    }
+                }
+            }
+        }
+
+        page_rows.push(row);
+        group_start += pages_per_view;
     }
 
-    // Render secondary page when Dual Page view is active
-    if dual_page && current_page < page_count {
-        if let Some(img2) = state.render_cached_page(tab_id, current_page + 1) {
-            window.set_page_image_second(img2);
-            window.set_has_second_page(true);
-        } else {
-            window.set_has_second_page(false);
-        }
-    } else {
-        window.set_has_second_page(false);
-    }
+    window.set_page_image_width(ref_w);
+    window.set_page_image_height(ref_h);
+    window.set_page_rows(ModelRc::from(Rc::new(VecModel::from(page_rows))));
+    window.set_active_row_index(active_row_index);
+    window.set_window_start_page(win_start as i32);
+    window.set_window_end_page(last_page_in_window as i32);
 
     // Windowed lazy thumbnails around current page (super fast even on 1000-page textbooks!)
     let half_window = 10usize;
@@ -305,25 +412,64 @@ fn sync_all(window: &AppWindow, state: &mut AppState) {
     window.set_bookmark_items(ModelRc::from(Rc::new(VecModel::from(bm_rows))));
 }
 
-fn sync_search(window: &AppWindow, state: &AppState) {
+fn refresh_search_hits(state: &mut AppState) {
     if state.tabs.is_empty() || state.search_query.trim().is_empty() {
-        window.set_search_results(ModelRc::from(Rc::new(VecModel::<SearchRow>::default())));
+        state.search_hits.clear();
+        state.search_active_index = 0;
         return;
     }
     let tab_id = state.tabs[state.active_tab_index].id;
-    let Some(doc) = state.docs.get(&tab_id) else {
-        window.set_search_results(ModelRc::from(Rc::new(VecModel::<SearchRow>::default())));
-        return;
+    if let Some(doc) = state.docs.get(&tab_id) {
+        state.search_hits = doc.search(&state.search_query, state.search_match_case, 2000);
+        state.search_active_index = 0;
+    } else {
+        state.search_hits.clear();
+        state.search_active_index = 0;
+    }
+}
+
+fn push_search_ui(window: &AppWindow, state: &AppState) {
+    let total = state.search_hits.len();
+    let active = if total == 0 {
+        0
+    } else {
+        state.search_active_index.min(total - 1)
     };
-    let hits = doc.search(&state.search_query, state.search_match_case, 60);
-    let rows: Vec<SearchRow> = hits
-        .into_iter()
-        .map(|h| SearchRow {
+    window.set_search_match_count(total as i32);
+    window.set_search_match_index(if total == 0 { -1 } else { active as i32 });
+
+    let rows: Vec<SearchRow> = state
+        .search_hits
+        .iter()
+        .enumerate()
+        .map(|(i, h)| SearchRow {
+            index: i as i32,
             page: h.page as i32,
-            snippet: h.snippet.into(),
+            snippet: h.snippet.as_str().into(),
+            active: total > 0 && i == active,
         })
         .collect();
     window.set_search_results(ModelRc::from(Rc::new(VecModel::from(rows))));
+}
+
+fn sync_search(window: &AppWindow, state: &mut AppState) {
+    refresh_search_hits(state);
+    push_search_ui(window, state);
+}
+
+fn jump_to_search_index(window: &AppWindow, state: &mut AppState, target_idx: usize) {
+    if state.search_hits.is_empty() {
+        return;
+    }
+    let clamped = target_idx % state.search_hits.len();
+    state.search_active_index = clamped;
+    let target_page = state.search_hits[clamped].page;
+    let active_tab_idx = state.active_tab_index;
+    if let Some(tab) = state.tabs.get_mut(active_tab_idx) {
+        tab.current_page = target_page.clamp(1, tab.page_count.max(1));
+    }
+    push_search_ui(window, state);
+    sync_all(window, state);
 }
 
 fn main() -> Result<(), slint::PlatformError> {
@@ -543,17 +689,21 @@ fn main() -> Result<(), slint::PlatformError> {
                 let mut s = st.borrow_mut();
                 s.prefs.continuous_scroll = !s.prefs.continuous_scroll;
                 sync_all(&w, &mut s);
+                drop(s);
+                w.invoke_reset_canvas_scroll_top();
             }
         });
     }
     {
         let ui = window.as_weak();
         let st = Rc::clone(&state);
-        window.on_toggle_dual_page(move || {
+        window.on_set_pages_per_view(move |ppv| {
             if let Some(w) = ui.upgrade() {
                 let mut s = st.borrow_mut();
-                s.prefs.dual_page = !s.prefs.dual_page;
+                s.prefs.pages_per_view = (ppv.clamp(1, 4)) as usize;
                 sync_all(&w, &mut s);
+                drop(s);
+                w.invoke_reset_canvas_scroll_top();
             }
         });
     }
@@ -653,7 +803,7 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
-    // Real text search
+    // Real text search (all occurrences across PDF + consecutive 1-by-1 match stepping)
     {
         let ui = window.as_weak();
         let st = Rc::clone(&state);
@@ -661,7 +811,7 @@ fn main() -> Result<(), slint::PlatformError> {
             if let Some(w) = ui.upgrade() {
                 let mut s = st.borrow_mut();
                 s.search_query = query.to_string();
-                sync_search(&w, &s);
+                sync_search(&w, &mut s);
             }
         });
     }
@@ -673,7 +823,56 @@ fn main() -> Result<(), slint::PlatformError> {
                 let mut s = st.borrow_mut();
                 s.search_match_case = !s.search_match_case;
                 w.set_search_match_case(s.search_match_case);
-                sync_search(&w, &s);
+                sync_search(&w, &mut s);
+            }
+        });
+    }
+    {
+        let ui = window.as_weak();
+        let st = Rc::clone(&state);
+        window.on_search_next(move || {
+            if let Some(w) = ui.upgrade() {
+                let mut s = st.borrow_mut();
+                if !s.search_hits.is_empty() {
+                    let next = (s.search_active_index + 1) % s.search_hits.len();
+                    jump_to_search_index(&w, &mut s, next);
+                    drop(s);
+                    w.invoke_reset_canvas_scroll_top();
+                }
+            }
+        });
+    }
+    {
+        let ui = window.as_weak();
+        let st = Rc::clone(&state);
+        window.on_search_prev(move || {
+            if let Some(w) = ui.upgrade() {
+                let mut s = st.borrow_mut();
+                let len = s.search_hits.len();
+                if len > 0 {
+                    let prev = if s.search_active_index == 0 {
+                        len - 1
+                    } else {
+                        s.search_active_index - 1
+                    };
+                    jump_to_search_index(&w, &mut s, prev);
+                    drop(s);
+                    w.invoke_reset_canvas_scroll_top();
+                }
+            }
+        });
+    }
+    {
+        let ui = window.as_weak();
+        let st = Rc::clone(&state);
+        window.on_select_search_hit(move |idx| {
+            if let Some(w) = ui.upgrade() {
+                let mut s = st.borrow_mut();
+                if idx >= 0 && (idx as usize) < s.search_hits.len() {
+                    jump_to_search_index(&w, &mut s, idx as usize);
+                    drop(s);
+                    w.invoke_reset_canvas_scroll_top();
+                }
             }
         });
     }
@@ -692,7 +891,7 @@ fn main() -> Result<(), slint::PlatformError> {
                         s.cache.evict_inactive_tabs(keep_id);
                     }
                     sync_all(&w, &mut s);
-                    sync_search(&w, &s);
+                    sync_search(&w, &mut s);
                     drop(s);
                     w.invoke_reset_canvas_scroll_top();
                 }
@@ -719,7 +918,7 @@ fn main() -> Result<(), slint::PlatformError> {
                         s.cache.evict_inactive_tabs(keep_id);
                     }
                     sync_all(&w, &mut s);
-                    sync_search(&w, &s);
+                    sync_search(&w, &mut s);
                 }
             }
         });

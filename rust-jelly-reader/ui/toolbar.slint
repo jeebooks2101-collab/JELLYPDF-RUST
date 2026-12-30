@@ -163,59 +163,57 @@ export component Toolbar inherits Rectangle {
             }
         }
 
-        // Center zone: Active PDF filename + (count) + chevron
+        // Center zone: Active PDF filename + (count) + chevron (never collapses to "...")
         Rectangle {
             horizontal-stretch: 1;
+            min-width: 140px;
             background: transparent;
 
-            if has_document : HorizontalLayout {
-                alignment: center;
+            if has_document : Rectangle {
+                width: Math.min(parent.width - 12px, 520px);
+                height: 30px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                border-radius: 7px;
+                background: tabs_menu_open || tab_ta.has-hover ? Theme.bg_elevated : transparent;
 
-                VerticalLayout {
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 10px;
+                    spacing: 6px;
                     alignment: center;
-                    Rectangle {
-                        height: 30px;
-                        border-radius: 7px;
-                        background: tabs_menu_open || tab_ta.has-hover ? Theme.bg_elevated : transparent;
 
-                        HorizontalLayout {
-                            padding-left: 10px;
-                            padding-right: 10px;
-                            spacing: 6px;
-                            alignment: center;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: active_filename;
+                        color: Theme.text_primary;
+                        font-size: 12.5px;
+                        font-weight: 700;
+                        overflow: elide;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
 
-                            Text {
-                                text: active_filename;
-                                color: Theme.text_primary;
-                                font-size: 12.5px;
-                                font-weight: 700;
-                                overflow: elide;
-                                max-width: 420px;
-                                vertical-alignment: center;
-                            }
+                    if tab_count > 1 : Text {
+                        text: "(" + tab_count + ")";
+                        color: Theme.text_secondary;
+                        font-size: 12px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
 
-                            if tab_count > 1 : Text {
-                                text: "(" + tab_count + ")";
-                                color: Theme.text_secondary;
-                                font-size: 12px;
-                                font-weight: 500;
-                                vertical-alignment: center;
-                            }
-
-                            VerticalLayout {
-                                alignment: center;
-                                IconChevronDown {
-                                    size: 14px;
-                                    icon_color: Theme.text_secondary;
-                                }
-                            }
-                        }
-
-                        tab_ta := TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { toggle_tabs_menu(); }
+                    VerticalLayout {
+                        alignment: center;
+                        IconChevronDown {
+                            size: 14px;
+                            icon_color: Theme.text_secondary;
                         }
                     }
+                }
+
+                tab_ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { toggle_tabs_menu(); }
                 }
             }
         }

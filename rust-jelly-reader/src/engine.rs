@@ -213,6 +213,9 @@ impl RealPdfDocument {
         } else {
             trimmed.to_lowercase()
         };
+        if needle.is_empty() {
+            return vec![];
+        }
 
         let mut hits = Vec::new();
         for idx in 0..self.page_count {
@@ -231,12 +234,30 @@ impl RealPdfDocument {
             } else {
                 full_text.to_lowercase()
             };
-            if let Some(byte_pos) = hay.find(&needle) {
-                let snippet = build_snippet(&full_text, byte_pos, needle.len());
+
+            let mut offset = 0usize;
+            while offset < hay.len() && hits.len() < max_hits {
+                let Some(rel_pos) = hay[offset..].find(&needle) else {
+                    break;
+                };
+                let match_pos = offset + rel_pos;
+                // Map safely into full_text for snippet (lengths can differ slightly on rare Unicode case folds)
+                let snippet_source = if hay.len() == full_text.len() {
+                    &full_text
+                } else {
+                    &hay
+                };
+                let snippet = build_snippet(snippet_source, match_pos, needle.len());
                 hits.push(SearchHit {
                     page: idx + 1,
                     snippet,
                 });
+
+                let mut next = match_pos + needle.len().max(1);
+                while next < hay.len() && !hay.is_char_boundary(next) {
+                    next += 1;
+                }
+                offset = next;
             }
         }
         hits

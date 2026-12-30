@@ -59,20 +59,20 @@ component Divider inherits Rectangle {
 export component ViewMenu inherits Rectangle {
     in property <int> zoom_percent: 100;
     in property <bool> continuous_scroll: true;
-    in property <bool> dual_page: false;
+    in property <int> pages_per_view: 1;
 
     callback rotate_cw();
     callback fit_page();
     callback fit_width();
     callback toggle_continuous();
-    callback toggle_dual_page();
+    callback set_pages_per_view(int);
     callback enter_presentation();
     callback open_properties();
     callback open_shortcuts();
 
     // Explicit compact height prevents stretching full window height!
-    width: 244px;
-    height: 372px;
+    width: 248px;
+    height: 382px;
     border-radius: 12px;
     background: Theme.bg_surface;
     border-width: 1px;
@@ -139,14 +139,59 @@ export component ViewMenu inherits Rectangle {
             clicked => { root.toggle_continuous(); }
             VerticalLayout { alignment: center; IconScroll { size: 15px; icon_color: Theme.text_secondary; } }
         }
-        MenuRow {
-            label: "Dual Page";
-            right_text: dual_page ? "On" : "Off";
-            right_color: Theme.accent_text;
-            right_bold: true;
-            clicked => { root.toggle_dual_page(); }
-            VerticalLayout { alignment: center; IconDualPage { size: 15px; icon_color: Theme.text_secondary; } }
+
+        // Page Layout selector: 1 / 2 (Dual) / 3 / 4 consecutive pages side-by-side
+        Rectangle {
+            height: 44px;
+            border-radius: 6px;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 10px;
+                spacing: 8px;
+                alignment: space-between;
+
+                HorizontalLayout {
+                    spacing: 10px;
+                    VerticalLayout { alignment: center; IconDualPage { size: 15px; icon_color: Theme.text_secondary; } }
+                    Text { text: "Pages"; color: Theme.text_primary; font-size: 13px; vertical-alignment: center; }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        height: 28px;
+                        border-radius: 7px;
+                        background: Theme.bg_elevated;
+
+                        HorizontalLayout {
+                            padding: 2px;
+                            spacing: 2px;
+
+                            for n in [1, 2, 3, 4] : Rectangle {
+                                width: 26px;
+                                border-radius: 5px;
+                                background: pages_per_view == n ? Theme.accent : (n_ta.has-hover ? Theme.bg_hover : transparent);
+
+                                Text {
+                                    text: "" + n;
+                                    color: pages_per_view == n ? #ffffff : Theme.text_primary;
+                                    font-size: 11.5px;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+
+                                n_ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.set_pages_per_view(n); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
+
         MenuRow {
             label: "Presentation";
             right_text: "F5";

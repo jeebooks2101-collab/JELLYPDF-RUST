@@ -113,7 +113,7 @@ export component SettingsModal inherits Rectangle {
     in-out property <int> engine_index: 0;
     in-out property <int> memory_profile_index: 1;
     in property <bool> continuous_scroll: true;
-    in property <bool> dual_page: false;
+    in property <int> pages_per_view: 1;
     in property <bool> invert_pdf: false;
     in property <bool> blue_light_enabled: false;
     in property <float> blue_light_warmth: 0.20;
@@ -124,7 +124,7 @@ export component SettingsModal inherits Rectangle {
     callback select_engine(int);
     callback select_memory_profile(int);
     callback toggle_continuous();
-    callback toggle_dual_page();
+    callback set_pages_per_view(int);
     callback toggle_invert_pdf();
     callback open_blue_light();
 
@@ -399,12 +399,48 @@ export component SettingsModal inherits Rectangle {
                             clicked => { root.toggle_continuous(); }
                             VerticalLayout { alignment: center; IconScroll { size: 15px; icon_color: Theme.text_secondary; } }
                         }
-                        PrefRow {
-                            label: "Dual Page View";
-                            value_text: dual_page ? "On" : "Off";
-                            value_color: Theme.accent_text;
-                            clicked => { root.toggle_dual_page(); }
-                            VerticalLayout { alignment: center; IconDualPage { size: 15px; icon_color: Theme.text_secondary; } }
+                        Rectangle {
+                            height: 40px;
+                            border-radius: 6px;
+                            HorizontalLayout {
+                                padding-left: 6px;
+                                padding-right: 6px;
+                                alignment: space-between;
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    VerticalLayout { alignment: center; IconDualPage { size: 15px; icon_color: Theme.text_secondary; } }
+                                    Text { text: "Page Layout"; color: Theme.text_primary; font-size: 13px; vertical-alignment: center; }
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    Rectangle {
+                                        height: 28px;
+                                        border-radius: 7px;
+                                        background: Theme.bg_elevated;
+                                        HorizontalLayout {
+                                            padding: 2px;
+                                            spacing: 2px;
+                                            for n in [1, 2, 3, 4] : Rectangle {
+                                                width: 44px;
+                                                border-radius: 5px;
+                                                background: pages_per_view == n ? Theme.accent : (sp_ta.has-hover ? Theme.bg_hover : transparent);
+                                                Text {
+                                                    text: n + "P";
+                                                    color: pages_per_view == n ? #ffffff : Theme.text_primary;
+                                                    font-size: 11.5px;
+                                                    font-weight: 700;
+                                                    horizontal-alignment: center;
+                                                    vertical-alignment: center;
+                                                }
+                                                sp_ta := TouchArea {
+                                                    mouse-cursor: pointer;
+                                                    clicked => { root.set_pages_per_view(n); }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                         PrefRow {
                             label: "Inverted PDF Colors (Night)";
@@ -422,7 +458,7 @@ export component SettingsModal inherits Rectangle {
                         }
                     }
 
-                    // About Section (Version 1.1.0)
+                    // About Section (Version 1.2.0)
                     VerticalLayout {
                         spacing: 8px;
                         Text { text: "About"; color: Theme.text_secondary; font-size: 12px; font-weight: 500; }
@@ -459,7 +495,7 @@ export component SettingsModal inherits Rectangle {
                                 }
 
                                 Text {
-                                    text: "Version 1.1.0";
+                                    text: "Version 1.2.0";
                                     color: Theme.accent_text;
                                     font-size: 12px;
                                     font-weight: 700;

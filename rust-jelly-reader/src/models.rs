@@ -184,7 +184,7 @@ pub struct AppPreferences {
     pub unload_unused_thumbnails: bool,
     pub unload_inactive_tabs: bool,
     pub continuous_scroll: bool,
-    pub dual_page: bool,
+    pub pages_per_view: usize, // 1, 2, 3, or 4 consecutive pages side-by-side
     pub invert_pdf_colors: bool,
     pub blue_light_enabled: bool,
     pub blue_light_preset: BlueLightPreset,
@@ -204,7 +204,7 @@ impl Default for AppPreferences {
             unload_unused_thumbnails: true,
             unload_inactive_tabs: true,
             continuous_scroll: true,
-            dual_page: false,
+            pages_per_view: 1,
             invert_pdf_colors: false,
             blue_light_enabled: false,
             blue_light_preset: BlueLightPreset::Off,
