@@ -1,4 +1,5 @@
 import { Theme, TabItem } from "theme.slint";
+import { IconCheck, IconClose, IconFileText } from "icons.slint";
 
 export component TabSwitcherMenu inherits Rectangle {
     in property <[TabItem]> tabs;
@@ -6,25 +7,28 @@ export component TabSwitcherMenu inherits Rectangle {
     callback close_tab(int);
     callback open_pdf();
 
-    width: 344px;
+    // Explicit compact height matching tab count!
+    width: 348px;
+    height: Math.min(360px, 56px + Math.max(1, tabs.length) * 54px);
     border-radius: 12px;
-    background: Theme.dark_mode ? #2a2b30 : #ffffff;
+    background: Theme.bg_surface;
     border-width: 1px;
     border-color: Theme.border_subtle;
     drop-shadow-blur: 24px;
     drop-shadow-color: #00000050;
     drop-shadow-offset-y: 8px;
 
+    TouchArea {}
+
     VerticalLayout {
         padding: 10px;
-        spacing: 6px;
+        spacing: 4px;
+        alignment: start;
 
-        // Header row: Open PDF Tabs (N) + blue "+ Open PDF" button
         HorizontalLayout {
+            height: 28px;
             padding-left: 6px;
             padding-right: 4px;
-            padding-top: 2px;
-            padding-bottom: 4px;
             alignment: space-between;
 
             Text {
@@ -35,36 +39,37 @@ export component TabSwitcherMenu inherits Rectangle {
                 vertical-alignment: center;
             }
 
-            Rectangle {
-                height: 24px;
-                border-radius: 5px;
-                background: open_ta.has-hover ? Theme.accent_soft : transparent;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    height: 24px;
+                    border-radius: 5px;
+                    background: open_ta.has-hover ? Theme.accent_soft : transparent;
 
-                HorizontalLayout {
-                    padding-left: 6px;
-                    padding-right: 6px;
-                    spacing: 4px;
-                    Text {
-                        text: "+ Open PDF";
-                        color: Theme.accent_text;
-                        font-size: 12px;
-                        font-weight: 600;
-                        vertical-alignment: center;
+                    HorizontalLayout {
+                        padding-left: 6px;
+                        padding-right: 6px;
+                        Text {
+                            text: "+ Open PDF";
+                            color: Theme.accent_text;
+                            font-size: 12px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
                     }
-                }
 
-                open_ta := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.open_pdf(); }
+                    open_ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.open_pdf(); }
+                    }
                 }
             }
         }
 
-        // Open PDF tab rows
         for tab in tabs : Rectangle {
             height: 50px;
             border-radius: 8px;
-            background: tab.active ? (Theme.dark_mode ? #383a41 : #ebe8e3) : (row_ta.has-hover ? Theme.bg_hover : transparent);
+            background: tab.active ? Theme.bg_elevated : (row_ta.has-hover ? Theme.bg_hover : transparent);
 
             row_ta := TouchArea {
                 mouse-cursor: pointer;
@@ -81,13 +86,17 @@ export component TabSwitcherMenu inherits Rectangle {
                     spacing: 10px;
                     horizontal-stretch: 1;
 
-                    Text {
-                        text: tab.active ? "✓" : "📄";
-                        color: tab.active ? Theme.accent_text : Theme.text_secondary;
-                        font-size: 13px;
-                        font-weight: 700;
-                        vertical-alignment: center;
-                        width: 18px;
+                    VerticalLayout {
+                        alignment: center;
+                        if tab.active : IconCheck {
+                            size: 16px;
+                            icon_color: Theme.accent_text;
+                            stroke_w: 2.4px;
+                        }
+                        if !tab.active : IconFileText {
+                            size: 16px;
+                            icon_color: Theme.text_secondary;
+                        }
                     }
 
                     VerticalLayout {
@@ -111,24 +120,20 @@ export component TabSwitcherMenu inherits Rectangle {
                     }
                 }
 
-                if tabs.length > 1 : Rectangle {
-                    width: 22px;
-                    height: 22px;
-                    y: (parent.height - self.height) / 2;
-                    border-radius: 5px;
-                    background: close_ta.has-hover ? Theme.bg_elevated : transparent;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 24px;
+                        height: 24px;
+                        border-radius: 5px;
+                        background: close_ta.has-hover ? Theme.bg_hover : transparent;
 
-                    Text {
-                        text: "×";
-                        color: Theme.text_secondary;
-                        font-size: 14px;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
+                        IconClose { x: 5px; y: 5px; size: 14px; icon_color: Theme.text_secondary; }
 
-                    close_ta := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.close_tab(tab.id); }
+                        close_ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.close_tab(tab.id); }
+                        }
                     }
                 }
             }

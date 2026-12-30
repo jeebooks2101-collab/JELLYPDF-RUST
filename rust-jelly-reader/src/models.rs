@@ -61,6 +61,14 @@ pub enum MemoryProfile {
 }
 
 impl MemoryProfile {
+    pub fn dpr_scale(self) -> f32 {
+        match self {
+            Self::UltraLow => 1.0,
+            Self::Balanced => 1.5,
+            Self::Sharp => 2.0,
+        }
+    }
+
     pub fn max_cached_pages(self) -> usize {
         match self {
             Self::UltraLow => 8,
@@ -79,17 +87,17 @@ impl MemoryProfile {
 
     pub fn max_cache_bytes(self) -> usize {
         match self {
-            Self::UltraLow => 32 * 1024 * 1024,
-            Self::Balanced => 128 * 1024 * 1024,
-            Self::Sharp => 384 * 1024 * 1024,
+            Self::UltraLow => 48 * 1024 * 1024,
+            Self::Balanced => 192 * 1024 * 1024,
+            Self::Sharp => 448 * 1024 * 1024,
         }
     }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum BlueLightPreset {
-    Off,
     #[default]
+    Off,
     Soft,
     Reading,
     Amber,
@@ -97,7 +105,6 @@ pub enum BlueLightPreset {
 }
 
 impl BlueLightPreset {
-    /// Returns `(warmth, brightness)` normalized to `0.0..=1.0`.
     pub fn warmth_and_brightness(self) -> (f32, f32) {
         match self {
             Self::Off => (0.0, 1.0),
@@ -110,12 +117,21 @@ impl BlueLightPreset {
 
     pub fn from_index(idx: i32) -> Self {
         match idx {
-            0 => Self::Off,
             1 => Self::Soft,
             2 => Self::Reading,
             3 => Self::Amber,
             4 => Self::Night,
-            _ => Self::Soft,
+            _ => Self::Off,
+        }
+    }
+
+    pub fn to_index(self) -> i32 {
+        match self {
+            Self::Off => 0,
+            Self::Soft => 1,
+            Self::Reading => 2,
+            Self::Amber => 3,
+            Self::Night => 4,
         }
     }
 }
@@ -123,14 +139,14 @@ impl BlueLightPreset {
 #[derive(Debug, Clone, Default)]
 pub struct OutlineEntry {
     pub title: String,
-    pub page: usize,
+    pub page: usize, // 1-indexed
     pub depth: usize,
 }
 
 #[derive(Debug, Clone, Default)]
-pub struct AttachmentItem {
-    pub name: String,
-    pub size_label: String,
+pub struct SearchHit {
+    pub page: usize, // 1-indexed
+    pub snippet: String,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -148,14 +164,13 @@ pub struct DocumentProperties {
 pub struct DocumentTab {
     pub id: u64,
     pub filename: String,
-    pub path: Option<PathBuf>,
-    pub current_page: usize,
+    pub path: PathBuf,
+    pub current_page: usize, // 1-indexed
     pub page_count: usize,
     pub zoom: f32,
     pub rotation_deg: i32,
     pub bookmarks: Vec<usize>,
     pub outline: Vec<OutlineEntry>,
-    pub attachments: Vec<AttachmentItem>,
     pub properties: DocumentProperties,
 }
 
@@ -191,8 +206,8 @@ impl Default for AppPreferences {
             continuous_scroll: true,
             dual_page: false,
             invert_pdf_colors: false,
-            blue_light_enabled: true,
-            blue_light_preset: BlueLightPreset::Soft,
+            blue_light_enabled: false,
+            blue_light_preset: BlueLightPreset::Off,
             blue_light_warmth: 0.20,
             blue_light_brightness: 0.96,
             tint_entire_window: true,

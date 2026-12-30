@@ -1,4 +1,4 @@
-import { Theme, TabItem } from "theme.slint";
+import { Theme, TabItem, ThumbItem, OutlineRow, BookmarkRow, SearchRow } from "theme.slint";
 import { Toolbar } from "toolbar.slint";
 import { Sidebar } from "sidebar.slint";
 import { PdfCanvas } from "canvas.slint";
@@ -7,8 +7,9 @@ import { BlueLightPopover } from "blue_light_popover.slint";
 import { ViewMenu } from "view_menu.slint";
 import { SettingsModal } from "settings_modal.slint";
 import { ShortcutsModal } from "shortcuts_modal.slint";
+import { PropertiesModal } from "properties_modal.slint";
 
-export { Theme, TabItem }
+export { Theme, TabItem, ThumbItem, OutlineRow, BookmarkRow, SearchRow }
 
 export component AppWindow inherits Window {
     title: "Jelly Reader";
@@ -19,21 +20,43 @@ export component AppWindow inherits Window {
     preferred-height: 760px;
     background: Theme.bg_window;
 
-    in-out property <string> active_filename: "Optimal_Design_and_Finite_Element_Simulation_of_Induction_Cooker_Magnetic_Circuit.pdf";
+    in-out property <bool> has_document: false;
+    in-out property <string> active_filename: "";
     in-out property <[TabItem]> tabs: [];
-    in-out property <int> tab_count: 2;
+    in-out property <int> tab_count: 0;
     in-out property <int> current_page: 1;
-    in-out property <int> page_count: 4;
+    in-out property <int> page_count: 0;
     in-out property <int> zoom_percent: 100;
     in-out property <int> rotation_deg: 0;
+    in-out property <bool> current_bookmarked: false;
+    in-out property <string> status_error: "";
+
+    in-out property <image> page_image;
+    in-out property <int> page_image_width: 760;
+    in-out property <int> page_image_height: 980;
+    in-out property <image> page_image_second;
+    in-out property <bool> has_second_page: false;
+
+    in-out property <[ThumbItem]> thumbnails: [];
+    in-out property <[OutlineRow]> outline_items: [];
+    in-out property <[BookmarkRow]> bookmark_items: [];
+    in-out property <[SearchRow]> search_results: [];
+    in-out property <bool> search_match_case: false;
+
+    in-out property <string> prop_title: "";
+    in-out property <string> prop_author: "";
+    in-out property <string> prop_creator: "";
+    in-out property <string> prop_version: "";
+    in-out property <string> prop_page_size: "";
+    in-out property <string> prop_file_size: "";
 
     in-out property <int> engine_index: 0;
     in-out property <int> memory_profile_index: 1;
     in-out property <bool> sidebar_open: true;
     in-out property <bool> search_open: false;
     in-out property <bool> tabs_menu_open: false;
-    in-out property <bool> blue_light_enabled: true;
-    in-out property <int> blue_light_preset_index: 1;
+    in-out property <bool> blue_light_enabled: false;
+    in-out property <int> blue_light_preset_index: 0;
     in-out property <float> blue_light_warmth: 0.20;
     in-out property <float> blue_light_brightness: 0.96;
     in-out property <bool> tint_entire_window: true;
@@ -41,6 +64,7 @@ export component AppWindow inherits Window {
     in-out property <bool> view_menu_open: false;
     in-out property <bool> settings_open: false;
     in-out property <bool> shortcuts_open: false;
+    in-out property <bool> properties_open: false;
     in-out property <bool> continuous_scroll: true;
     in-out property <bool> dual_page: false;
     in-out property <bool> invert_pdf: false;
@@ -64,32 +88,40 @@ export component AppWindow inherits Window {
     callback adjust_zoom(float);
     callback set_zoom(float);
     callback rotate_cw();
+    callback toggle_bookmark();
+    callback run_search(string);
+    callback toggle_match_case();
     callback select_tab(int);
     callback close_tab(int);
     callback open_pdf();
+
+    public function reset_canvas_scroll_top() {
+        pdf_canvas.reset_scroll_top();
+    }
 
     FocusScope {
         width: parent.width;
         height: parent.height;
 
         key-pressed(ev) => {
-            if (ev.modifiers.control && ev.text == "d") {
+            if (ev.modifiers.control && (ev.text == "d" || ev.text == "D")) {
                 root.toggle_dark_mode();
                 return accept;
             }
-            if (ev.modifiers.control && ev.text == "b") {
+            if (ev.modifiers.control && (ev.text == "b" || ev.text == "B")) {
                 root.toggle_blue_light();
                 return accept;
             }
-            if (ev.modifiers.control && ev.text == "i") {
+            if (ev.modifiers.control && (ev.text == "i" || ev.text == "I")) {
                 root.toggle_invert_pdf();
                 return accept;
             }
-            if (ev.modifiers.control && ev.text == "o") {
+            if (ev.modifiers.control && (ev.text == "o" || ev.text == "O")) {
                 root.open_pdf();
                 return accept;
             }
-            if (ev.modifiers.control && ev.text == "f") {
+            if (ev.modifiers.control && (ev.text == "f" || ev.text == "F")) {
+                root.sidebar_open = true;
                 root.search_open = !root.search_open;
                 return accept;
             }
@@ -97,8 +129,51 @@ export component AppWindow inherits Window {
                 root.set_zoom(1.0);
                 return accept;
             }
+            if (ev.modifiers.control && (ev.text == "+" || ev.text == "=")) {
+                root.adjust_zoom(0.15);
+                return accept;
+            }
+            if (ev.modifiers.control && ev.text == "-") {
+                root.adjust_zoom(-0.15);
+                return accept;
+            }
+            if (ev.modifiers.control && (ev.text == "w" || ev.text == "W")) {
+                if (root.has_document) {
+                    root.set_zoom(1.30);
+                }
+                return accept;
+            }
+            if (ev.modifiers.control && ev.text == Key.RightArrow) {
+                root.rotate_cw();
+                return accept;
+            }
+            if (ev.text == Key.F5) {
+                root.sidebar_open = false;
+                root.view_menu_open = false;
+                return accept;
+            }
             if (ev.text == Key.F9) {
                 root.sidebar_open = !root.sidebar_open;
+                return accept;
+            }
+            if (ev.text == Key.PageDown || ev.text == "j") {
+                if (root.has_document) {
+                    root.go_to_page(root.current_page + 1);
+                    return accept;
+                }
+            }
+            if (ev.text == Key.PageUp || ev.text == "k") {
+                if (root.has_document) {
+                    root.go_to_page(root.current_page - 1);
+                    return accept;
+                }
+            }
+            if (ev.text == Key.Home && root.has_document) {
+                root.go_to_page(1);
+                return accept;
+            }
+            if (ev.text == Key.End && root.has_document) {
+                root.go_to_page(root.page_count);
                 return accept;
             }
             if (ev.text == Key.Escape) {
@@ -107,6 +182,7 @@ export component AppWindow inherits Window {
                 root.view_menu_open = false;
                 root.settings_open = false;
                 root.shortcuts_open = false;
+                root.properties_open = false;
                 return accept;
             }
             return reject;
@@ -114,24 +190,35 @@ export component AppWindow inherits Window {
 
         VerticalLayout {
             Toolbar {
+                has_document: root.has_document;
                 active_filename: root.active_filename;
                 tab_count: root.tab_count;
                 current_page: root.current_page;
                 page_count: root.page_count;
                 sidebar_open: root.sidebar_open;
-                outline_open: root.sidebar_open && root.sidebar_active_pane == 1;
-                search_open: root.search_open;
+                outline_open: root.sidebar_open && !root.search_open && root.sidebar_active_pane == 1;
+                search_open: root.sidebar_open && root.search_open;
                 tabs_menu_open: root.tabs_menu_open;
                 blue_light_enabled: root.blue_light_enabled;
                 blue_light_popover_open: root.blue_light_popover_open;
                 view_menu_open: root.view_menu_open;
 
-                toggle_search => { root.search_open = !root.search_open; }
+                toggle_search => {
+                    if (root.sidebar_open && root.search_open) {
+                        root.search_open = false;
+                    } else {
+                        root.sidebar_open = true;
+                        root.search_open = true;
+                    }
+                }
                 toggle_outline => {
+                    root.search_open = false;
                     root.sidebar_open = true;
                     root.sidebar_active_pane = 1;
                 }
-                toggle_sidebar => { root.sidebar_open = !root.sidebar_open; }
+                toggle_sidebar => {
+                    root.sidebar_open = !root.sidebar_open;
+                }
                 open_pdf => { root.open_pdf(); }
                 toggle_tabs_menu => {
                     root.tabs_menu_open = !root.tabs_menu_open;
@@ -161,26 +248,37 @@ export component AppWindow inherits Window {
             HorizontalLayout {
                 vertical-stretch: 1;
 
-                if root.sidebar_open : Sidebar {
-                    page_count: root.page_count;
-                    current_page: root.current_page;
+                if root.has_document && root.sidebar_open : Sidebar {
+                    has_document: root.has_document;
+                    search_mode: root.search_open;
+                    current_bookmarked: root.current_bookmarked;
+                    search_match_case: root.search_match_case;
+                    thumbnails: root.thumbnails;
+                    outline_items: root.outline_items;
+                    bookmark_items: root.bookmark_items;
+                    search_results: root.search_results;
                     active_pane <=> root.sidebar_active_pane;
                     page_selected(p) => { root.go_to_page(p); }
+                    toggle_bookmark => { root.toggle_bookmark(); }
+                    run_search(q) => { root.run_search(q); }
+                    toggle_match_case => { root.toggle_match_case(); }
                 }
 
-                PdfCanvas {
+                pdf_canvas := PdfCanvas {
                     horizontal-stretch: 1;
-                    active_filename: root.active_filename;
-                    current_page: root.current_page;
-                    page_count: root.page_count;
+                    has_document: root.has_document;
+                    page_image: root.page_image;
+                    page_image_width: root.page_image_width;
+                    page_image_height: root.page_image_height;
+                    page_image_second: root.page_image_second;
+                    has_second_page: root.has_second_page;
                     zoom_percent: root.zoom_percent;
-                    rotation_deg: root.rotation_deg;
-                    continuous_scroll: root.continuous_scroll;
                     dual_page: root.dual_page;
-                    invert_pdf: root.invert_pdf;
                     blue_light_enabled: root.blue_light_enabled;
                     blue_light_warmth: root.blue_light_warmth;
                     tint_entire_window: root.tint_entire_window;
+                    status_error: root.status_error;
+                    open_pdf => { root.open_pdf(); }
                     zoom_in => { root.adjust_zoom(0.15); }
                     zoom_out => { root.adjust_zoom(-0.15); }
                     fit_view => { root.set_zoom(1.0); }
@@ -188,10 +286,21 @@ export component AppWindow inherits Window {
             }
         }
 
-        // Centered Multi-Tab Switcher Dropdown
+        // Click-outside dismissal layer for floating popovers
+        if root.tabs_menu_open || root.blue_light_popover_open || root.view_menu_open : TouchArea {
+            width: parent.width;
+            height: parent.height;
+            clicked => {
+                root.tabs_menu_open = false;
+                root.blue_light_popover_open = false;
+                root.view_menu_open = false;
+            }
+        }
+
+        // Multi-Tab Switcher Dropdown
         if root.tabs_menu_open : TabSwitcherMenu {
             x: (parent.width - self.width) / 2;
-            y: 48px;
+            y: 50px;
             tabs: root.tabs;
             select_tab(id) => {
                 root.select_tab(id);
@@ -204,10 +313,10 @@ export component AppWindow inherits Window {
             }
         }
 
-        // Blue Light Filter Popover anchored beneath amber Eye button
+        // Compact Blue Light Filter Popover
         if root.blue_light_popover_open : BlueLightPopover {
-            x: parent.width - self.width - 68px;
-            y: 48px;
+            x: parent.width - self.width - 72px;
+            y: 50px;
             enabled <=> root.blue_light_enabled;
             preset_index <=> root.blue_light_preset_index;
             warmth <=> root.blue_light_warmth;
@@ -221,10 +330,10 @@ export component AppWindow inherits Window {
             reset_filter => { root.reset_blue_light(); }
         }
 
-        // More Actions / View Menu anchored beneath vertical ⋮ button
+        // Compact View Menu
         if root.view_menu_open : ViewMenu {
             x: parent.width - self.width - 14px;
-            y: 48px;
+            y: 50px;
             zoom_percent: root.zoom_percent;
             continuous_scroll: root.continuous_scroll;
             dual_page: root.dual_page;
@@ -237,7 +346,7 @@ export component AppWindow inherits Window {
                 root.view_menu_open = false;
             }
             fit_width => {
-                root.set_zoom(1.35);
+                root.set_zoom(1.30);
                 root.view_menu_open = false;
             }
             toggle_continuous => { root.toggle_continuous_scroll(); }
@@ -248,7 +357,9 @@ export component AppWindow inherits Window {
             }
             open_properties => {
                 root.view_menu_open = false;
-                root.settings_open = true;
+                if (root.has_document) {
+                    root.properties_open = true;
+                }
             }
             open_shortcuts => {
                 root.view_menu_open = false;
@@ -286,6 +397,20 @@ export component AppWindow inherits Window {
             width: parent.width;
             height: parent.height;
             close => { root.shortcuts_open = false; }
+        }
+
+        // Document Properties Modal
+        if root.properties_open : PropertiesModal {
+            width: parent.width;
+            height: parent.height;
+            title: root.prop_title;
+            author: root.prop_author;
+            creator: root.prop_creator;
+            pdf_version: root.prop_version;
+            page_size: root.prop_page_size;
+            file_size: root.prop_file_size;
+            page_count: root.page_count;
+            close => { root.properties_open = false; }
         }
 
         // Full-window Blue Light warmth tint overlay (pass-through — no TouchArea)

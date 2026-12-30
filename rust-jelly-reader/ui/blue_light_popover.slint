@@ -1,26 +1,25 @@
 import { Theme } from "theme.slint";
+import { IconCheck, IconEye, IconReset } from "icons.slint";
 
-component OrangeSlider inherits Rectangle {
+component FilterSlider inherits Rectangle {
     in-out property <float> value: 0.2;
     in property <float> min_value: 0.0;
     in property <float> max_value: 1.0;
     in property <color> fill_color: #f59e0b;
     callback changed(float);
 
-    height: 22px;
+    height: 20px;
     background: transparent;
 
     property <float> ratio: Math.max(0.0, Math.min(1.0, (value - min_value) / (max_value - min_value)));
 
-    // Track background
     Rectangle {
-        y: 9px;
+        y: 8px;
         height: 4px;
         width: parent.width;
         border-radius: 2px;
         background: Theme.dark_mode ? #3f424a : #dad5cd;
 
-        // Filled portion
         Rectangle {
             x: 0px;
             y: 0px;
@@ -31,10 +30,9 @@ component OrangeSlider inherits Rectangle {
         }
     }
 
-    // White circular thumb
     Rectangle {
         x: Math.max(0px, Math.min(parent.width - 16px, (parent.width - 16px) * ratio));
-        y: 3px;
+        y: 2px;
         width: 16px;
         height: 16px;
         border-radius: 8px;
@@ -64,8 +62,8 @@ component OrangeSlider inherits Rectangle {
 }
 
 export component BlueLightPopover inherits Rectangle {
-    in-out property <bool> enabled: true;
-    in-out property <int> preset_index: 1; // 0=Off, 1=Soft, 2=Reading, 3=Amber, 4=Night
+    in-out property <bool> enabled: false;
+    in-out property <int> preset_index: 0;
     in-out property <float> warmth: 0.20;
     in-out property <float> brightness: 0.96;
     in-out property <bool> tint_entire_window: true;
@@ -77,30 +75,39 @@ export component BlueLightPopover inherits Rectangle {
     callback toggle_tint_entire_window();
     callback reset_filter();
 
+    // Explicit compact height prevents stretching full window height!
     width: 288px;
+    height: 252px;
     border-radius: 14px;
     background: Theme.dark_mode ? #25262b : #f7f4ef;
     border-width: 1px;
     border-color: Theme.border_subtle;
     drop-shadow-blur: 24px;
-    drop-shadow-color: #00000038;
+    drop-shadow-color: #00000040;
     drop-shadow-offset-y: 8px;
+
+    // Absorb clicks so backdrop doesn't close when interacting inside popover
+    TouchArea {}
 
     VerticalLayout {
         padding: 16px;
-        spacing: 14px;
+        spacing: 12px;
+        alignment: start;
 
-        // Header: Orange Eye + bold "Blue Light Filter" + orange pill switch
+        // Header: Orange Eye + Blue Light Filter + Orange switch
         HorizontalLayout {
+            height: 24px;
             alignment: space-between;
 
             HorizontalLayout {
                 spacing: 8px;
-                Text {
-                    text: "◉";
-                    color: #f97316;
-                    font-size: 16px;
-                    vertical-alignment: center;
+                VerticalLayout {
+                    alignment: center;
+                    IconEye {
+                        size: 16px;
+                        icon_color: #f97316;
+                        stroke_w: 2.1px;
+                    }
                 }
                 Text {
                     text: "Blue Light Filter";
@@ -111,10 +118,10 @@ export component BlueLightPopover inherits Rectangle {
                 }
             }
 
-            // Orange pill toggle switch
             Rectangle {
                 width: 38px;
                 height: 22px;
+                y: 1px;
                 border-radius: 11px;
                 background: enabled ? #f97316 : (Theme.dark_mode ? #454852 : #c9c3b9);
 
@@ -125,7 +132,6 @@ export component BlueLightPopover inherits Rectangle {
                     height: 18px;
                     border-radius: 9px;
                     background: #ffffff;
-                    animate x { duration: 120ms; easing: ease-out; }
                 }
 
                 TouchArea {
@@ -135,7 +141,7 @@ export component BlueLightPopover inherits Rectangle {
             }
         }
 
-        // Preset segmented bar: Off | Soft | Reading | Amber | Night
+        // Preset bar: Off | Soft | Reading | Amber | Night
         Rectangle {
             height: 32px;
             border-radius: 8px;
@@ -149,8 +155,6 @@ export component BlueLightPopover inherits Rectangle {
                     border-radius: 6px;
                     horizontal-stretch: 1;
                     background: preset_index == idx ? (Theme.dark_mode ? #34363d : #ffffff) : transparent;
-                    drop-shadow-blur: preset_index == idx ? 4px : 0px;
-                    drop-shadow-color: #00000018;
 
                     Text {
                         text: preset;
@@ -171,13 +175,14 @@ export component BlueLightPopover inherits Rectangle {
 
         // Warmth slider
         VerticalLayout {
-            spacing: 4px;
+            height: 40px;
+            spacing: 2px;
             HorizontalLayout {
                 alignment: space-between;
                 Text { text: "Warmth"; color: Theme.text_secondary; font-size: 12px; }
                 Text { text: Math.round(warmth * 100) + "%"; color: Theme.text_primary; font-size: 12px; font-weight: 600; }
             }
-            OrangeSlider {
+            FilterSlider {
                 value <=> root.warmth;
                 min_value: 0.0;
                 max_value: 1.0;
@@ -188,13 +193,14 @@ export component BlueLightPopover inherits Rectangle {
 
         // Brightness slider
         VerticalLayout {
-            spacing: 4px;
+            height: 40px;
+            spacing: 2px;
             HorizontalLayout {
                 alignment: space-between;
                 Text { text: "Brightness"; color: Theme.text_secondary; font-size: 12px; }
                 Text { text: Math.round(brightness * 100) + "%"; color: Theme.text_primary; font-size: 12px; font-weight: 600; }
             }
-            OrangeSlider {
+            FilterSlider {
                 value <=> root.brightness;
                 min_value: 0.5;
                 max_value: 1.0;
@@ -203,30 +209,28 @@ export component BlueLightPopover inherits Rectangle {
             }
         }
 
-        // Bottom row: orange checkbox "Tint entire window" + Reset
+        // Bottom row: Tint entire window + Reset
         HorizontalLayout {
+            height: 24px;
             alignment: space-between;
 
             Rectangle {
                 height: 24px;
                 HorizontalLayout {
                     spacing: 8px;
-                    Rectangle {
-                        width: 16px;
-                        height: 16px;
-                        y: 4px;
-                        border-radius: 4px;
-                        background: tint_entire_window ? #f97316 : transparent;
-                        border-width: 1.5px;
-                        border-color: tint_entire_window ? #f97316 : Theme.border_strong;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 16px;
+                            height: 16px;
+                            border-radius: 4px;
+                            background: tint_entire_window ? #f97316 : transparent;
+                            border-width: 1.5px;
+                            border-color: tint_entire_window ? #f97316 : Theme.border_strong;
 
-                        if tint_entire_window : Text {
-                            text: "✓";
-                            color: #ffffff;
-                            font-size: 11px;
-                            font-weight: 700;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                            if tint_entire_window : IconCheck {
+                                x: 2px; y: 2px; size: 12px; icon_color: #ffffff; stroke_w: 2.8px;
+                            }
                         }
                     }
                     Text {
@@ -249,9 +253,13 @@ export component BlueLightPopover inherits Rectangle {
                 HorizontalLayout {
                     padding-left: 6px;
                     padding-right: 6px;
-                    spacing: 4px;
+                    spacing: 5px;
+                    VerticalLayout {
+                        alignment: center;
+                        IconReset { size: 13px; icon_color: Theme.text_secondary; }
+                    }
                     Text {
-                        text: "↻ Reset";
+                        text: "Reset";
                         color: Theme.text_secondary;
                         font-size: 12px;
                         vertical-alignment: center;

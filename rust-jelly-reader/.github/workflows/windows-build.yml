@@ -28,16 +28,27 @@ jobs:
       - name: Cache Cargo registry & target
         uses: Swatinem/rust-cache@v2
 
+      - name: Download bundled PDFium runtime (pdfium.dll)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path pdfium-tmp | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-win-x64.tgz" -OutFile "pdfium-tmp\pdfium-win-x64.tgz"
+          tar -xzf pdfium-tmp\pdfium-win-x64.tgz -C pdfium-tmp
+          New-Item -ItemType Directory -Force -Path target\release | Out-Null
+          Copy-Item pdfium-tmp\bin\pdfium.dll target\release\pdfium.dll -Force
+
       - name: Build release executable (ZPDF default)
         run: cargo build --release --target x86_64-pc-windows-msvc
 
-      - name: Stage portable EXE
+      - name: Stage portable bundle
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          New-Item -ItemType Directory -Force -Path target\release | Out-Null
-          Copy-Item target\x86_64-pc-windows-msvc\release\jelly-reader.exe dist\jelly-reader.exe -Force
+          New-Item -ItemType Directory -Force -Path dist\portable\assets | Out-Null
           Copy-Item target\x86_64-pc-windows-msvc\release\jelly-reader.exe target\release\jelly-reader.exe -Force
+          Copy-Item target\x86_64-pc-windows-msvc\release\jelly-reader.exe dist\portable\jelly-reader.exe -Force
+          Copy-Item target\release\pdfium.dll dist\portable\pdfium.dll -Force
+          Copy-Item assets\* dist\portable\assets\ -Force
+          Compress-Archive -Path dist\portable\* -DestinationPath dist\JellyReader-Portable-Windows11-x64.zip -Force
 
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
@@ -47,11 +58,11 @@ jobs:
         run: |
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\jelly-reader.iss
 
-      - name: Upload Portable EXE Artifact
+      - name: Upload Portable ZIP Artifact
         uses: actions/upload-artifact@v4
         with:
           name: JellyReader-Portable-Windows11-x64
-          path: dist/jelly-reader.exe
+          path: dist/JellyReader-Portable-Windows11-x64.zip
 
       - name: Upload Windows 11 Installer Artifact
         uses: actions/upload-artifact@v4
@@ -64,5 +75,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/jelly-reader.exe
+            dist/JellyReader-Portable-Windows11-x64.zip
             dist/JellyReader-Setup-x64.exe

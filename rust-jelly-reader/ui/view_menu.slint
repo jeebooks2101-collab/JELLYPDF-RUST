@@ -1,7 +1,14 @@
 import { Theme } from "theme.slint";
+import {
+    IconDualPage,
+    IconExpand,
+    IconInfo,
+    IconKeyboard,
+    IconRotateCw,
+    IconScroll,
+} from "icons.slint";
 
 component MenuRow inherits Rectangle {
-    in property <string> icon_text: "";
     in property <string> label;
     in property <string> right_text: "";
     in property <color> right_color: Theme.text_secondary;
@@ -20,14 +27,7 @@ component MenuRow inherits Rectangle {
 
         HorizontalLayout {
             spacing: 10px;
-            if icon_text != "" : Text {
-                text: icon_text;
-                color: Theme.text_secondary;
-                font-size: 13px;
-                width: 16px;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
+            @children
             Text {
                 text: label;
                 color: Theme.text_primary;
@@ -57,7 +57,7 @@ component Divider inherits Rectangle {
 }
 
 export component ViewMenu inherits Rectangle {
-    in property <int> zoom_percent: 148;
+    in property <int> zoom_percent: 100;
     in property <bool> continuous_scroll: true;
     in property <bool> dual_page: false;
 
@@ -70,30 +70,52 @@ export component ViewMenu inherits Rectangle {
     callback open_properties();
     callback open_shortcuts();
 
+    // Explicit compact height prevents stretching full window height!
     width: 244px;
+    height: 372px;
     border-radius: 12px;
-    background: Theme.dark_mode ? #2a2b30 : #ffffff;
+    background: Theme.bg_surface;
     border-width: 1px;
     border-color: Theme.border_subtle;
     drop-shadow-blur: 24px;
     drop-shadow-color: #00000048;
     drop-shadow-offset-y: 8px;
 
+    TouchArea {}
+
     VerticalLayout {
         padding: 6px;
         spacing: 2px;
+        alignment: start;
 
-        MenuRow {
-            label: "Rotate";
-            right_text: "↻";
-            right_color: Theme.text_primary;
-            clicked => { root.rotate_cw(); }
+        // Rotate row
+        Rectangle {
+            height: 36px;
+            border-radius: 6px;
+            background: rot_ta.has-hover ? Theme.bg_hover : transparent;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                alignment: space-between;
+                Text { text: "Rotate"; color: Theme.text_secondary; font-size: 13px; vertical-alignment: center; }
+                VerticalLayout {
+                    alignment: center;
+                    IconRotateCw { size: 15px; icon_color: Theme.text_primary; }
+                }
+            }
+            rot_ta := TouchArea { mouse-cursor: pointer; clicked => { root.rotate_cw(); } }
         }
-        MenuRow {
-            label: "Zoom";
-            right_text: zoom_percent + "%";
-            right_color: Theme.text_primary;
-            right_bold: true;
+
+        // Zoom row
+        Rectangle {
+            height: 36px;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                alignment: space-between;
+                Text { text: "Zoom"; color: Theme.text_secondary; font-size: 13px; vertical-alignment: center; }
+                Text { text: zoom_percent + "%"; color: Theme.text_primary; font-size: 13px; font-weight: 700; vertical-alignment: center; }
+            }
         }
 
         Divider {}
@@ -110,40 +132,40 @@ export component ViewMenu inherits Rectangle {
         Divider {}
 
         MenuRow {
-            icon_text: "📜";
             label: "Continuous";
             right_text: continuous_scroll ? "On" : "Off";
             right_color: Theme.accent_text;
             right_bold: true;
             clicked => { root.toggle_continuous(); }
+            VerticalLayout { alignment: center; IconScroll { size: 15px; icon_color: Theme.text_secondary; } }
         }
         MenuRow {
-            icon_text: "◫";
             label: "Dual Page";
             right_text: dual_page ? "On" : "Off";
             right_color: Theme.accent_text;
             right_bold: true;
             clicked => { root.toggle_dual_page(); }
+            VerticalLayout { alignment: center; IconDualPage { size: 15px; icon_color: Theme.text_secondary; } }
         }
         MenuRow {
-            icon_text: "⤢";
             label: "Presentation";
             right_text: "F5";
             right_color: Theme.text_muted;
             clicked => { root.enter_presentation(); }
+            VerticalLayout { alignment: center; IconExpand { size: 15px; icon_color: Theme.text_secondary; } }
         }
 
         Divider {}
 
         MenuRow {
-            icon_text: "ⓘ";
             label: "Properties";
             clicked => { root.open_properties(); }
+            VerticalLayout { alignment: center; IconInfo { size: 15px; icon_color: Theme.text_secondary; } }
         }
         MenuRow {
-            icon_text: "⌨";
             label: "Keyboard Shortcuts";
             clicked => { root.open_shortcuts(); }
+            VerticalLayout { alignment: center; IconKeyboard { size: 15px; icon_color: Theme.text_secondary; } }
         }
     }
 }

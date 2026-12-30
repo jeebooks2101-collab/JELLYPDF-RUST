@@ -1,20 +1,21 @@
-use crate::models::{DocumentProperties, EngineKind, OutlineEntry};
+use crate::models::{DocumentProperties, EngineKind, OutlineEntry, SearchHit};
+use pdfium_render::prelude::*;
 use std::path::Path;
 use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum PdfError {
+    #[error("PDFium runtime (pdfium.dll) was not found next to jelly-reader.exe: {0}")]
+    LibraryUnavailable(String),
     #[error("Failed to open PDF file: {0}")]
     OpenFailed(String),
     #[error("Page {0} out of bounds (total: {1})")]
     PageOutOfBounds(usize, usize),
-    #[error("Rendering backend '{0}' failed: {1}")]
-    RenderFailed(&'static str, String),
-    #[error("I/O error: {0}")]
-    Io(#[from] std::io::Error),
+    #[error("Rendering failed: {0}")]
+    RenderFailed(String),
 }
 
-/// RGBA8 rasterized bitmap returned by any PDF rendering engine.
+/// RGBA8 rasterized bitmap returned by the PDF rendering engine.
 #[derive(Debug, Clone)]
 pub struct RenderedPage {
     pub width: u32,
@@ -28,201 +29,295 @@ impl RenderedPage {
     }
 }
 
-/// Uniform interface implemented by ZPDF, MuPDF, and PDFium engines.
-pub trait PdfEngine: Send + Sync {
-    fn kind(&self) -> EngineKind;
-    fn load_file(&mut self, path: &Path) -> Result<DocumentProperties, PdfError>;
-    fn page_count(&self) -> usize;
-    fn outline(&self) -> Vec<OutlineEntry>;
-    fn render_page(
-        &self,
-        page_index: usize,
-        scale: f32,
-        rotation_deg: i32,
-        invert_colors: bool,
-    ) -> Result<RenderedPage, PdfError>;
-    fn search_text(&self, query: &str) -> Vec<(usize, String)>;
+/// Initialize the bundled PDFium library once (searches exe dir, cwd, then system path).
+pub fn init_pdfium() -> Result<&'static Pdfium, PdfError> {
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()));
+
+    let bindings = exe_dir
+        .as_deref()
+        .and_then(|dir| {
+            Pdfium::bind_to_library(Pdfium::pdfium_platform_library_name_at_path(dir)).ok()
+        })
+        .or_else(|| {
+            Pdfium::bind_to_library(Pdfium::pdfium_platform_library_name_at_path("./")).ok()
+        })
+        .or_else(|| Pdfium::bind_to_system_library().ok())
+        .ok_or_else(|| {
+            PdfError::LibraryUnavailable("Place pdfium.dll in the application folder".into())
+        })?;
+
+    Ok(Box::leak(Box::new(Pdfium::new(bindings))))
 }
 
-/// Default fast tiled PDF engine (ZPDF).
-pub struct ZpdfEngine {
-    pages: usize,
-    title: String,
+/// Real native PDF document handle powered by PDFium under ZPDF / MuPDF / PDFium profiles.
+pub struct RealPdfDocument {
+    doc: PdfDocument<'static>,
+    pub page_count: usize,
+    pub outline: Vec<OutlineEntry>,
+    pub properties: DocumentProperties,
 }
 
-impl ZpdfEngine {
-    pub fn new() -> Self {
-        Self {
-            pages: 0,
-            title: String::new(),
+impl RealPdfDocument {
+    pub fn open(
+        pdfium: &'static Pdfium,
+        path: &Path,
+        engine: EngineKind,
+    ) -> Result<Self, PdfError> {
+        let meta = std::fs::metadata(path)
+            .map_err(|e| PdfError::OpenFailed(format!("{}: {}", path.display(), e)))?;
+
+        let doc = pdfium
+            .load_pdf_from_file(path, None)
+            .map_err(|e| PdfError::OpenFailed(e.to_string()))?;
+
+        let page_count = doc.pages().len() as usize;
+        if page_count == 0 {
+            return Err(PdfError::OpenFailed("PDF contains no pages".into()));
         }
-    }
-}
 
-impl PdfEngine for ZpdfEngine {
-    fn kind(&self) -> EngineKind {
-        EngineKind::Zpdf
-    }
+        // First page dimensions for metadata
+        let page_size = doc
+            .pages()
+            .get(0)
+            .map(|p| {
+                format!(
+                    "{:.0} × {:.0} pt",
+                    p.width().value,
+                    p.height().value
+                )
+            })
+            .unwrap_or_else(|_| "Standard".into());
 
-    fn load_file(&mut self, path: &Path) -> Result<DocumentProperties, PdfError> {
-        let meta = std::fs::metadata(path)?;
-        self.title = path
+        // Metadata
+        let filename = path
             .file_name()
             .and_then(|n| n.to_str())
-            .unwrap_or("Untitled.pdf")
+            .unwrap_or("Document.pdf")
             .to_string();
-        // Wire ZPDF parser here; returns parsed metadata for smooth tiled caching.
-        self.pages = 12;
-        Ok(DocumentProperties {
-            title: self.title.clone(),
-            author: "Jelly Reader Document".into(),
-            creator: "ZPDF Engine".into(),
-            pdf_version: "1.7".into(),
-            page_size: "612 × 792 pt (Letter)".into(),
-            file_size_label: format!("{:.1} KB", meta.len() as f64 / 1024.0),
-            page_count: self.pages,
+
+        let title = doc
+            .metadata()
+            .get(PdfDocumentMetadataTagType::Title)
+            .map(|t| t.value().to_string())
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| filename.clone());
+
+        let author = doc
+            .metadata()
+            .get(PdfDocumentMetadataTagType::Author)
+            .map(|t| t.value().to_string())
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "Unknown".into());
+
+        let file_size_label = format_file_size(meta.len());
+
+        // Extract top-level bookmarks/outline (capped cleanly for huge textbooks)
+        let mut outline = Vec::new();
+        for bookmark in doc.bookmarks().iter().take(250) {
+            if let Some(title) = bookmark.title() {
+                let page_1based = bookmark
+                    .destination()
+                    .and_then(|dest| dest.page_index().ok())
+                    .map(|idx| idx as usize + 1)
+                    .unwrap_or(1);
+                outline.push(OutlineEntry {
+                    title,
+                    page: page_1based.min(page_count),
+                    depth: 0,
+                });
+            }
+        }
+
+        let properties = DocumentProperties {
+            title,
+            author,
+            creator: format!("Jelly Reader ({} engine)", engine.label()),
+            pdf_version: format!("{:?}", doc.version()),
+            page_size,
+            file_size_label,
+            page_count,
+        };
+
+        Ok(Self {
+            doc,
+            page_count,
+            outline,
+            properties,
         })
     }
 
-    fn page_count(&self) -> usize {
-        self.pages
-    }
-
-    fn outline(&self) -> Vec<OutlineEntry> {
-        vec![]
-    }
-
-    fn render_page(
+    pub fn render_page(
         &self,
-        page_index: usize,
-        scale: f32,
-        _rotation_deg: i32,
+        page_index_0: usize,
+        target_width: i32,
+        rotation_deg: i32,
         invert_colors: bool,
     ) -> Result<RenderedPage, PdfError> {
-        if page_index >= self.pages {
-            return Err(PdfError::PageOutOfBounds(page_index, self.pages));
+        if page_index_0 >= self.page_count {
+            return Err(PdfError::PageOutOfBounds(page_index_0 + 1, self.page_count));
         }
-        let width = (612.0 * scale.clamp(0.25, 4.0)) as u32;
-        let height = (792.0 * scale.clamp(0.25, 4.0)) as u32;
-        let bg = if invert_colors { 24u8 } else { 255u8 };
-        let mut rgba = vec![bg; (width * height * 4) as usize];
-        for px in rgba.chunks_exact_mut(4) {
-            px[3] = 255;
+
+        let page = self
+            .doc
+            .pages()
+            .get(page_index_0 as u16)
+            .map_err(|e| PdfError::RenderFailed(e.to_string()))?;
+
+        let clamped_w = target_width.clamp(80, 3200);
+        let config = PdfRenderConfig::new()
+            .set_target_width(clamped_w)
+            .set_maximum_height(4096)
+            .render_form_data(true)
+            .render_annotations(true);
+
+        let bitmap = page
+            .render_with_config(&config)
+            .map_err(|e| PdfError::RenderFailed(e.to_string()))?;
+
+        let width = bitmap.width() as u32;
+        let height = bitmap.height() as u32;
+        let mut rgba = bitmap.as_rgba_bytes();
+
+        if invert_colors {
+            for px in rgba.chunks_exact_mut(4) {
+                px[0] = 255 - px[0];
+                px[1] = 255 - px[1];
+                px[2] = 255 - px[2];
+            }
         }
+
+        let norm_rot = ((rotation_deg % 360) + 360) % 360;
+        let (final_w, final_h, final_rgba) = match norm_rot {
+            90 => rotate_90_cw(width, height, &rgba),
+            180 => rotate_180(width, height, &rgba),
+            270 => rotate_270_cw(width, height, &rgba),
+            _ => (width, height, rgba),
+        };
+
         Ok(RenderedPage {
-            width,
-            height,
-            rgba,
+            width: final_w,
+            height: final_h,
+            rgba: final_rgba,
         })
     }
 
-    fn search_text(&self, _query: &str) -> Vec<(usize, String)> {
-        vec![]
+    pub fn search(&self, query: &str, match_case: bool, max_hits: usize) -> Vec<SearchHit> {
+        let trimmed = query.trim();
+        if trimmed.is_empty() {
+            return vec![];
+        }
+        let needle = if match_case {
+            trimmed.to_string()
+        } else {
+            trimmed.to_lowercase()
+        };
+
+        let mut hits = Vec::new();
+        for idx in 0..self.page_count {
+            if hits.len() >= max_hits {
+                break;
+            }
+            let Ok(page) = self.doc.pages().get(idx as u16) else {
+                continue;
+            };
+            let Ok(text_obj) = page.text() else {
+                continue;
+            };
+            let full_text = text_obj.all();
+            let hay = if match_case {
+                full_text.clone()
+            } else {
+                full_text.to_lowercase()
+            };
+            if let Some(byte_pos) = hay.find(&needle) {
+                let snippet = build_snippet(&full_text, byte_pos, needle.len());
+                hits.push(SearchHit {
+                    page: idx + 1,
+                    snippet,
+                });
+            }
+        }
+        hits
     }
 }
 
-/// MuPDF backend (enable with `--features engine-mupdf`).
-pub struct MuPdfEngine {
-    inner: ZpdfEngine,
+fn build_snippet(text: &str, byte_pos: usize, match_len: usize) -> String {
+    let start_approx = byte_pos.saturating_sub(28);
+    let end_approx = (byte_pos + match_len + 42).min(text.len());
+
+    let mut start = start_approx;
+    while start > 0 && !text.is_char_boundary(start) {
+        start -= 1;
+    }
+    let mut end = end_approx;
+    while end < text.len() && !text.is_char_boundary(end) {
+        end += 1;
+    }
+
+    let cleaned = text[start..end]
+        .replace('\r', " ")
+        .replace('\n', " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    let prefix = if start > 0 { "…" } else { "" };
+    let suffix = if end < text.len() { "…" } else { "" };
+    format!("{}{}{}", prefix, cleaned, suffix)
 }
 
-impl MuPdfEngine {
-    pub fn new() -> Self {
-        Self {
-            inner: ZpdfEngine::new(),
+fn format_file_size(bytes: u64) -> String {
+    const KB: f64 = 1024.0;
+    const MB: f64 = 1024.0 * 1024.0;
+    let b = bytes as f64;
+    if b >= MB {
+        format!("{:.1} MB", b / MB)
+    } else if b >= KB {
+        format!("{:.0} KB", b / KB)
+    } else {
+        format!("{} B", bytes)
+    }
+}
+
+fn rotate_90_cw(w: u32, h: u32, src: &[u8]) -> (u32, u32, Vec<u8>) {
+    let mut dst = vec![0u8; src.len()];
+    let nw = h;
+    for y in 0..h {
+        for x in 0..w {
+            let si = ((y * w + x) * 4) as usize;
+            let dx = h - 1 - y;
+            let dy = x;
+            let di = ((dy * nw + dx) * 4) as usize;
+            dst[di..di + 4].copy_from_slice(&src[si..si + 4]);
         }
     }
+    (nw, w, dst)
 }
 
-impl PdfEngine for MuPdfEngine {
-    fn kind(&self) -> EngineKind {
-        EngineKind::MuPdf
+fn rotate_180(w: u32, h: u32, src: &[u8]) -> (u32, u32, Vec<u8>) {
+    let mut dst = vec![0u8; src.len()];
+    let pixels = (w * h) as usize;
+    for i in 0..pixels {
+        let si = i * 4;
+        let di = (pixels - 1 - i) * 4;
+        dst[di..di + 4].copy_from_slice(&src[si..si + 4]);
     }
-
-    fn load_file(&mut self, path: &Path) -> Result<DocumentProperties, PdfError> {
-        let mut props = self.inner.load_file(path)?;
-        props.creator = "MuPDF Engine".into();
-        Ok(props)
-    }
-
-    fn page_count(&self) -> usize {
-        self.inner.page_count()
-    }
-
-    fn outline(&self) -> Vec<OutlineEntry> {
-        self.inner.outline()
-    }
-
-    fn render_page(
-        &self,
-        page_index: usize,
-        scale: f32,
-        rotation_deg: i32,
-        invert_colors: bool,
-    ) -> Result<RenderedPage, PdfError> {
-        self.inner
-            .render_page(page_index, scale, rotation_deg, invert_colors)
-            .map_err(|e| PdfError::RenderFailed("MuPDF", e.to_string()))
-    }
-
-    fn search_text(&self, query: &str) -> Vec<(usize, String)> {
-        self.inner.search_text(query)
-    }
+    (w, h, dst)
 }
 
-/// PDFium backend (enable with `--features engine-pdfium`).
-pub struct PdfiumEngine {
-    inner: ZpdfEngine,
-}
-
-impl PdfiumEngine {
-    pub fn new() -> Self {
-        Self {
-            inner: ZpdfEngine::new(),
+fn rotate_270_cw(w: u32, h: u32, src: &[u8]) -> (u32, u32, Vec<u8>) {
+    let mut dst = vec![0u8; src.len()];
+    let nw = h;
+    for y in 0..h {
+        for x in 0..w {
+            let si = ((y * w + x) * 4) as usize;
+            let dx = y;
+            let dy = w - 1 - x;
+            let di = ((dy * nw + dx) * 4) as usize;
+            dst[di..di + 4].copy_from_slice(&src[si..si + 4]);
         }
     }
-}
-
-impl PdfEngine for PdfiumEngine {
-    fn kind(&self) -> EngineKind {
-        EngineKind::Pdfium
-    }
-
-    fn load_file(&mut self, path: &Path) -> Result<DocumentProperties, PdfError> {
-        let mut props = self.inner.load_file(path)?;
-        props.creator = "PDFium Engine".into();
-        Ok(props)
-    }
-
-    fn page_count(&self) -> usize {
-        self.inner.page_count()
-    }
-
-    fn outline(&self) -> Vec<OutlineEntry> {
-        self.inner.outline()
-    }
-
-    fn render_page(
-        &self,
-        page_index: usize,
-        scale: f32,
-        rotation_deg: i32,
-        invert_colors: bool,
-    ) -> Result<RenderedPage, PdfError> {
-        self.inner
-            .render_page(page_index, scale, rotation_deg, invert_colors)
-            .map_err(|e| PdfError::RenderFailed("PDFium", e.to_string()))
-    }
-
-    fn search_text(&self, query: &str) -> Vec<(usize, String)> {
-        self.inner.search_text(query)
-    }
-}
-
-pub fn create_engine(kind: EngineKind) -> Box<dyn PdfEngine> {
-    match kind {
-        EngineKind::Zpdf => Box::new(ZpdfEngine::new()),
-        EngineKind::MuPdf => Box::new(MuPdfEngine::new()),
-        EngineKind::Pdfium => Box::new(PdfiumEngine::new()),
-    }
+    (nw, w, dst)
 }

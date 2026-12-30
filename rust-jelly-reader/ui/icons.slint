@@ -1,0 +1,157 @@
+// Crisp vector SVG-path icons (zero Unicode font dependencies on Windows 11)
+
+component VecIcon inherits Rectangle {
+    in property <string> d;
+    in property <color> icon_color: #18181b;
+    in property <color> fill_color: transparent;
+    in property <length> size: 16px;
+    in property <length> stroke_w: 1.8px;
+    width: size;
+    height: size;
+    background: transparent;
+
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: icon_color;
+        stroke-width: stroke_w;
+        fill: fill_color;
+        commands: d;
+    }
+}
+
+export component IconSearch inherits VecIcon {
+    d: "M11 3a8 8 0 1 0 0 16 8 8 0 1 0 0-16z M21 21l-4.35-4.35";
+}
+
+export component IconMenu inherits VecIcon {
+    d: "M4 6h16 M4 12h16 M4 18h16";
+}
+
+export component IconSidebarLeft inherits VecIcon {
+    d: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M9 3v18";
+}
+
+export component IconFilePlus inherits VecIcon {
+    d: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M12 12v6 M9 15h6";
+}
+
+export component IconFileText inherits VecIcon {
+    d: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h6";
+}
+
+export component IconChevronDown inherits VecIcon {
+    d: "M6 9l6 6 6-6";
+}
+
+export component IconMoon inherits VecIcon {
+    d: "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z";
+}
+
+export component IconSun inherits VecIcon {
+    d: "M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10z M12 1v2 M12 21v2 M4.22 4.22l1.42 1.42 M18.36 18.36l1.42 1.42 M1 12h2 M21 12h2 M4.22 19.78l1.42-1.42 M18.36 5.64l1.42-1.42";
+}
+
+export component IconEye inherits VecIcon {
+    d: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z";
+}
+
+export component IconMoreVertical inherits Rectangle {
+    in property <color> icon_color: #18181b;
+    in property <length> size: 16px;
+    width: size;
+    height: size;
+    background: transparent;
+
+    Rectangle { width: 2.6px; height: 2.6px; border-radius: 1.3px; x: (parent.width - self.width) / 2; y: parent.height * 0.20; background: icon_color; }
+    Rectangle { width: 2.6px; height: 2.6px; border-radius: 1.3px; x: (parent.width - self.width) / 2; y: parent.height * 0.44; background: icon_color; }
+    Rectangle { width: 2.6px; height: 2.6px; border-radius: 1.3px; x: (parent.width - self.width) / 2; y: parent.height * 0.68; background: icon_color; }
+}
+
+export component IconSettings inherits VecIcon {
+    d: "M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z";
+}
+
+export component IconGrid inherits VecIcon {
+    d: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z";
+}
+
+export component IconComment inherits VecIcon {
+    d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z";
+}
+
+export component IconBookmark inherits VecIcon {
+    d: "M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z";
+}
+
+export component IconPaperclip inherits VecIcon {
+    d: "M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48";
+}
+
+export component IconMaximize inherits VecIcon {
+    d: "M8 3H5a2 2 0 0 0-2 2v3 M16 3h3a2 2 0 0 1 2 2v3 M8 21H5a2 2 0 0 1-2-2v-3 M16 21h3a2 2 0 0 0 2-2v-3";
+}
+
+export component IconPlus inherits VecIcon {
+    d: "M12 5v14 M5 12h14";
+}
+
+export component IconMinus inherits VecIcon {
+    d: "M5 12h14";
+}
+
+export component IconClose inherits VecIcon {
+    d: "M18 6L6 18 M6 6l12 12";
+}
+
+export component IconCheck inherits VecIcon {
+    d: "M20 6L9 17l-5-5";
+}
+
+export component IconRotateCw inherits VecIcon {
+    d: "M21 2v6h-6 M21 13a9 9 0 1 1-3-7.7L21 8";
+}
+
+export component IconReset inherits VecIcon {
+    d: "M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5";
+}
+
+export component IconScroll inherits VecIcon {
+    d: "M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4 M19 17V5a2 2 0 0 0-2-2H4 M10 8h5 M10 12h5";
+}
+
+export component IconDualPage inherits VecIcon {
+    d: "M2 4h8a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H2z M22 4h-8a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h8z";
+}
+
+export component IconExpand inherits VecIcon {
+    d: "M15 3h6v6 M9 21H3v-6 M21 3l-7 7 M3 21l7-7";
+}
+
+export component IconInfo inherits VecIcon {
+    d: "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20z M12 16v-4 M12 8h.01";
+}
+
+export component IconKeyboard inherits VecIcon {
+    d: "M2 6h20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 10h.01 M10 10h.01 M14 10h.01 M18 10h.01 M8 14h8";
+}
+
+export component IconPalette inherits VecIcon {
+    d: "M12 2a10 10 0 1 0 0 20 2 2 0 0 0 2-2v-1a2 2 0 0 1 2-2h1a5 5 0 0 0 5-5 10 10 0 0 0-10-10z";
+}
+
+export component IconCpu inherits VecIcon {
+    d: "M6 6h12v12H6z M9 1v3 M15 1v3 M9 20v3 M15 20v3 M20 9h3 M20 14h3 M1 9h3 M1 14h3";
+}
+
+export component IconContrast inherits VecIcon {
+    d: "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20z M12 2v20";
+}
+
+export component IconFolderOpen inherits VecIcon {
+    d: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
+}

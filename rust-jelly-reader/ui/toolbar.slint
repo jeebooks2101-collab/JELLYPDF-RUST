@@ -1,27 +1,31 @@
 import { Theme } from "theme.slint";
+import {
+    IconChevronDown,
+    IconEye,
+    IconFilePlus,
+    IconMenu,
+    IconMoon,
+    IconMoreVertical,
+    IconSearch,
+    IconSettings,
+    IconSidebarLeft,
+    IconSun,
+} from "icons.slint";
 
-component IconBtn inherits Rectangle {
-    in property <string> label;
+component ToolbarIconBtn inherits Rectangle {
     in property <bool> active: false;
-    in property <color> active_bg: Theme.bg_elevated;
-    in property <color> icon_color: Theme.text_primary;
-    in property <length> font_px: 15px;
-    in property <bool> bold_text: false;
+    in property <color> active_bg: Theme.accent_soft;
+    in property <color> active_border: Theme.accent;
     callback clicked();
 
-    width: 30px;
+    width: 32px;
     height: 30px;
-    border-radius: 6px;
+    border-radius: 7px;
+    border-width: active ? 1px : 0px;
+    border-color: active ? active_border : transparent;
     background: active ? active_bg : (ta.has-hover ? Theme.bg_hover : transparent);
 
-    Text {
-        text: label;
-        color: icon_color;
-        font-size: font_px;
-        font-weight: bold_text ? 700 : 400;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
+    @children
 
     ta := TouchArea {
         mouse-cursor: pointer;
@@ -30,15 +34,16 @@ component IconBtn inherits Rectangle {
 }
 
 export component Toolbar inherits Rectangle {
-    in property <string> active_filename: "Optimal_Design_and_Finite_Element_Simulation_of_Induction_Cooker_Magnetic_Circuit.pdf";
-    in property <int> tab_count: 2;
+    in property <bool> has_document: false;
+    in property <string> active_filename: "";
+    in property <int> tab_count: 0;
     in property <int> current_page: 1;
-    in property <int> page_count: 4;
+    in property <int> page_count: 0;
     in property <bool> sidebar_open: true;
     in property <bool> outline_open: false;
     in property <bool> search_open: false;
     in property <bool> tabs_menu_open: false;
-    in property <bool> blue_light_enabled: true;
+    in property <bool> blue_light_enabled: false;
     in property <bool> blue_light_popover_open: false;
     in property <bool> view_menu_open: false;
 
@@ -53,7 +58,7 @@ export component Toolbar inherits Rectangle {
     callback toggle_view_menu();
     callback open_settings();
 
-    height: 44px;
+    height: 46px;
     background: Theme.bg_toolbar;
 
     // Bottom hairline border
@@ -67,183 +72,188 @@ export component Toolbar inherits Rectangle {
     HorizontalLayout {
         padding-left: 10px;
         padding-right: 10px;
-        spacing: 4px;
+        spacing: 6px;
         alignment: space-between;
 
-        // Left zone: Search, JellyReader Logo, Outline, Divider, Sidebar Toggle, Open PDF
+        // Left zone: Search, Purple JellyReader Logo, Outline, Divider, Sidebar Toggle, Open PDF
         HorizontalLayout {
             spacing: 4px;
             alignment: start;
 
-            IconBtn {
-                label: "⌕";
-                font_px: 17px;
-                active: search_open;
-                clicked => { toggle_search(); }
-            }
-
-            // Glossy purple JellyReader mascot mark
-            Rectangle {
-                width: 28px;
-                height: 28px;
-                y: (parent.height - self.height) / 2;
-                background: transparent;
-
-                Image {
-                    source: @image-url("../assets/jelly_reader_logo.png");
-                    width: 24px;
-                    height: 24px;
-                    x: 2px;
-                    y: 2px;
-                    image-fit: contain;
+            VerticalLayout {
+                alignment: center;
+                ToolbarIconBtn {
+                    active: search_open;
+                    clicked => { toggle_search(); }
+                    IconSearch {
+                        x: 8px; y: 7px; size: 16px;
+                        icon_color: search_open ? Theme.accent_text : Theme.text_primary;
+                    }
                 }
             }
 
-            IconBtn {
-                label: "≡";
-                font_px: 17px;
-                active: outline_open;
-                clicked => { toggle_outline(); }
+            // Crisp Jelly Reader logo
+            HorizontalLayout {
+                spacing: 6px;
+                padding-left: 4px;
+                padding-right: 6px;
+                alignment: center;
+
+                VerticalLayout {
+                    alignment: center;
+                    Image {
+                        source: @image-url("../assets/jelly_reader_logo.png");
+                        width: 24px;
+                        height: 24px;
+                        image-fit: contain;
+                    }
+                }
+
+                Text {
+                    text: "JELLY READER";
+                    color: Theme.text_primary;
+                    font-size: 12px;
+                    font-weight: 800;
+                    vertical-alignment: center;
+                }
             }
 
-            Rectangle {
-                width: 1px;
-                height: 18px;
-                y: (parent.height - self.height) / 2;
-                background: Theme.border_subtle;
+            VerticalLayout {
+                alignment: center;
+                ToolbarIconBtn {
+                    active: outline_open;
+                    clicked => { toggle_outline(); }
+                    IconMenu {
+                        x: 8px; y: 7px; size: 16px;
+                        icon_color: outline_open ? Theme.accent_text : Theme.text_primary;
+                    }
+                }
             }
 
-            // Left sidebar toggle (square icon with left pane indicator)
-            Rectangle {
-                width: 30px;
-                height: 30px;
-                y: (parent.height - self.height) / 2;
-                border-radius: 6px;
-                background: sidebar_open ? Theme.bg_elevated : (sb_ta.has-hover ? Theme.bg_hover : transparent);
-
+            VerticalLayout {
+                alignment: center;
                 Rectangle {
-                    width: 14px;
-                    height: 12px;
-                    x: 8px;
-                    y: 9px;
-                    border-radius: 2px;
-                    border-width: 1.4px;
-                    border-color: Theme.text_primary;
-                    background: transparent;
-
-                    Rectangle {
-                        x: 0px;
-                        y: 0px;
-                        width: 5px;
-                        height: parent.height;
-                        background: sidebar_open ? Theme.text_primary : transparent;
-                    }
-                    Rectangle {
-                        x: 5px;
-                        y: 0px;
-                        width: 1.3px;
-                        height: parent.height;
-                        background: Theme.text_primary;
-                    }
-                }
-
-                sb_ta := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { toggle_sidebar(); }
+                    width: 1px;
+                    height: 18px;
+                    background: Theme.border_subtle;
                 }
             }
 
-            IconBtn {
-                label: "📄+";
-                font_px: 12px;
-                clicked => { open_pdf(); }
+            VerticalLayout {
+                alignment: center;
+                ToolbarIconBtn {
+                    active: sidebar_open;
+                    clicked => { toggle_sidebar(); }
+                    IconSidebarLeft {
+                        x: 8px; y: 7px; size: 16px;
+                        icon_color: sidebar_open ? Theme.accent_text : Theme.text_primary;
+                    }
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                ToolbarIconBtn {
+                    clicked => { open_pdf(); }
+                    IconFilePlus {
+                        x: 8px; y: 7px; size: 16px;
+                        icon_color: Theme.text_primary;
+                    }
+                }
             }
         }
 
-        // Center zone: Active PDF filename + (tab count) + dropdown chevron
+        // Center zone: Active PDF filename + (count) + chevron
         Rectangle {
             horizontal-stretch: 1;
             background: transparent;
 
-            HorizontalLayout {
+            if has_document : HorizontalLayout {
                 alignment: center;
 
-                tab_trigger := Rectangle {
-                    height: 30px;
-                    y: (parent.height - self.height) / 2;
-                    border-radius: 7px;
-                    background: tabs_menu_open || tab_ta.has-hover ? Theme.bg_hover : transparent;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        height: 30px;
+                        border-radius: 7px;
+                        background: tabs_menu_open || tab_ta.has-hover ? Theme.bg_elevated : transparent;
 
-                    HorizontalLayout {
-                        padding-left: 10px;
-                        padding-right: 10px;
-                        spacing: 5px;
-                        alignment: center;
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 6px;
+                            alignment: center;
 
-                        Text {
-                            text: active_filename;
-                            color: Theme.text_primary;
-                            font-size: 12.5px;
-                            font-weight: 700;
-                            overflow: elide;
-                            max-width: 440px;
-                            vertical-alignment: center;
+                            Text {
+                                text: active_filename;
+                                color: Theme.text_primary;
+                                font-size: 12.5px;
+                                font-weight: 700;
+                                overflow: elide;
+                                max-width: 420px;
+                                vertical-alignment: center;
+                            }
+
+                            if tab_count > 1 : Text {
+                                text: "(" + tab_count + ")";
+                                color: Theme.text_secondary;
+                                font-size: 12px;
+                                font-weight: 500;
+                                vertical-alignment: center;
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+                                IconChevronDown {
+                                    size: 14px;
+                                    icon_color: Theme.text_secondary;
+                                }
+                            }
                         }
 
-                        if tab_count > 1 : Text {
-                            text: "(" + tab_count + ")";
-                            color: Theme.text_secondary;
-                            font-size: 12px;
-                            font-weight: 500;
-                            vertical-alignment: center;
+                        tab_ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { toggle_tabs_menu(); }
                         }
-
-                        Text {
-                            text: "⌄";
-                            color: Theme.text_secondary;
-                            font-size: 12px;
-                            vertical-alignment: center;
-                        }
-                    }
-
-                    tab_ta := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { toggle_tabs_menu(); }
                     }
                 }
             }
         }
 
-        // Right zone: Page counter box, Light/Dark, Amber Eye Filter, Vertical More (⋮), Settings
+        // Right zone: Page input [ 1 ] of N | Moon/Sun | Amber Eye | More (⋮) | Settings
         HorizontalLayout {
-            spacing: 5px;
+            spacing: 4px;
             alignment: end;
 
-            // Page number box [ 1 ] of 4
-            HorizontalLayout {
+            if has_document : HorizontalLayout {
                 spacing: 6px;
+                padding-right: 4px;
                 alignment: center;
 
-                Rectangle {
-                    width: 44px;
-                    height: 28px;
-                    y: (parent.height - self.height) / 2;
-                    border-radius: 6px;
-                    background: Theme.bg_elevated;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 48px;
+                        height: 28px;
+                        border-radius: 6px;
+                        border-width: 1px;
+                        border-color: page_input.has-focus ? Theme.accent : Theme.border_subtle;
+                        background: Theme.bg_elevated;
 
-                    page_input := TextInput {
-                        text: "" + current_page;
-                        color: Theme.text_primary;
-                        font-size: 12.5px;
-                        font-weight: 600;
-                        horizontal-alignment: right;
-                        vertical-alignment: center;
-                        width: parent.width - 10px;
-                        height: parent.height;
-                        x: 2px;
-                        single-line: true;
-                        accepted => {
-                            root.go_to_page(Math.round(self.text.to-float()));
+                        page_input := TextInput {
+                            text: "" + current_page;
+                            color: Theme.text_primary;
+                            font-size: 12.5px;
+                            font-weight: 600;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                            width: parent.width - 12px;
+                            height: parent.height;
+                            x: 4px;
+                            single-line: true;
+                            accepted => {
+                                root.go_to_page(Math.round(self.text.to-float()));
+                            }
                         }
                     }
                 }
@@ -257,48 +267,53 @@ export component Toolbar inherits Rectangle {
             }
 
             // Light / Dark Chrome Toggle (Ctrl+D)
-            IconBtn {
-                label: Theme.dark_mode ? "☀" : "☾";
-                font_px: 15px;
-                clicked => { toggle_dark_mode(); }
+            VerticalLayout {
+                alignment: center;
+                ToolbarIconBtn {
+                    clicked => { toggle_dark_mode(); }
+                    if Theme.dark_mode : IconSun { x: 8px; y: 7px; size: 16px; icon_color: Theme.text_primary; }
+                    if !Theme.dark_mode : IconMoon { x: 8px; y: 7px; size: 16px; icon_color: Theme.text_primary; }
+                }
             }
 
-            // Blue Light Filter button (amber rounded square when enabled)
-            Rectangle {
-                width: 30px;
-                height: 30px;
-                y: (parent.height - self.height) / 2;
-                border-radius: 6px;
-                background: blue_light_enabled ? Theme.amber_bg : (eye_ta.has-hover ? Theme.bg_hover : transparent);
-
-                Text {
-                    text: "◉";
-                    color: blue_light_enabled ? Theme.amber_fg : Theme.text_primary;
-                    font-size: 15px;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-
-                eye_ta := TouchArea {
-                    mouse-cursor: pointer;
+            // Blue Light Filter button (amber square when active)
+            VerticalLayout {
+                alignment: center;
+                ToolbarIconBtn {
+                    active: blue_light_enabled || blue_light_popover_open;
+                    active_bg: blue_light_enabled ? Theme.amber_bg : Theme.bg_elevated;
+                    active_border: blue_light_enabled ? #d97706 : Theme.border_subtle;
                     clicked => { toggle_blue_light_popover(); }
+                    IconEye {
+                        x: 8px; y: 7px; size: 16px;
+                        icon_color: blue_light_enabled ? Theme.amber_fg : Theme.text_primary;
+                    }
                 }
             }
 
-            // Vertical Overflow Menu (⋮)
-            IconBtn {
-                label: "⋮";
-                font_px: 17px;
-                bold_text: true;
-                active: view_menu_open;
-                clicked => { toggle_view_menu(); }
+            // Vertical More Actions menu (⋮)
+            VerticalLayout {
+                alignment: center;
+                ToolbarIconBtn {
+                    active: view_menu_open;
+                    clicked => { toggle_view_menu(); }
+                    IconMoreVertical {
+                        x: 8px; y: 7px; size: 16px;
+                        icon_color: view_menu_open ? Theme.accent_text : Theme.text_primary;
+                    }
+                }
             }
 
-            // Settings gear
-            IconBtn {
-                label: "⚙";
-                font_px: 15px;
-                clicked => { open_settings(); }
+            // Settings Gear
+            VerticalLayout {
+                alignment: center;
+                ToolbarIconBtn {
+                    clicked => { open_settings(); }
+                    IconSettings {
+                        x: 8px; y: 7px; size: 16px;
+                        icon_color: Theme.text_primary;
+                    }
+                }
             }
         }
     }
